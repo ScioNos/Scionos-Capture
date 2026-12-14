@@ -6,26 +6,23 @@ const Utils = require('../capture-utils.js');
 
 function guardHarness() {
   const position = { x: 0, y: 0 }, geometry = { left: 0, top: 0, width: 800, height: 600 };
-  const observers = [];
+  const reads = [];
   class MutationObserver {
-    constructor(callback) { this.callback = callback; this.records = []; observers.push(this); }
-    observe() {} takeRecords() { return this.records.splice(0); } disconnect() { this.disconnected = true; }
+    constructor() { reads.push('observer'); }
   }
-  const context = vm.createContext({ console, MutationObserver, document: { documentElement: {} }, window: {} });
+  const document = { get styleSheets() { reads.push('styles'); return []; } };
+  const context = vm.createContext({ console, MutationObserver, document, window: {} });
   vm.runInContext(fs.readFileSync(require.resolve('../content-dom.js'), 'utf8'), context);
   const dom = context.ScionosContentDom.create({ Utils, text: key => key });
   const surface = { getPosition: () => ({ ...position }), getCaptureRect: () => ({ ...geometry }),
     getMetrics: () => ({ fullWidth: 800, fullHeight: 2000, viewportWidth: 800, viewportHeight: 600 }) };
-  return { dom, surface, position, geometry, observers };
+  return { dom, surface, position, geometry, reads };
 }
 
-test('acquisition guard discards text after a mutation even when content changes back', () => {
+test('native acquisition skips style sheet scans and document observers', () => {
   const h = guardHarness(), guard = h.dom.createAcquisitionGuard(h.surface);
-  h.observers[0].records.push({ type: 'characterData', target: { parentElement: null } });
-  assert.equal(guard.textIsStable(), false);
-  assert.equal(guard.textIsStable(), false);
-  guard.assertGeometry(); guard.close();
-  assert.equal(h.observers[0].disconnected, true);
+  guard.assertGeometry();
+  assert.deepEqual(h.reads, []);
 });
 
 test('acquisition guard rejects scrolling and moved surfaces after screenshot acquisition', () => {
@@ -33,19 +30,20 @@ test('acquisition guard rejects scrolling and moved surfaces after screenshot ac
     const h = guardHarness(), guard = h.dom.createAcquisitionGuard(h.surface);
     change(h);
     assert.throws(() => guard.assertGeometry(), { code: 'LAYOUT_CHANGED' });
-    guard.close();
   }
 });
 
-test('extension progress mutations preserve geometry but cannot attest native text association', () => {
+test('acquisition guard allows subpixel rounding without ignoring cumulative drift', () => {
   const h = guardHarness(), guard = h.dom.createAcquisitionGuard(h.surface);
-  h.observers[0].records.push({ type: 'attributes', target: { closest: () => ({}) } });
+  h.position.y = 0.5;
   guard.assertGeometry();
-  assert.equal(guard.textIsStable(), false); guard.close();
+  h.position.y = 0.75;
+  assert.throws(() => guard.assertGeometry(), { code: 'LAYOUT_CHANGED' });
 });
 
-test('an unchanged document is insufficient evidence for native pixel and text association', () => {
+test('acquisition guard rejects changed viewport dimensions after decoding', () => {
   const h = guardHarness(), guard = h.dom.createAcquisitionGuard(h.surface);
-  assert.equal(guard.textIsStable(), false);
-  guard.assertGeometry(); guard.close();
+  const metrics = h.surface.getMetrics();
+  h.surface.getMetrics = () => ({ ...metrics, viewportWidth: 700 });
+  assert.throws(() => guard.assertGeometry(), { code: 'LAYOUT_CHANGED' });
 });

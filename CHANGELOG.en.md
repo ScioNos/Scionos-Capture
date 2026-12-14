@@ -6,9 +6,11 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-### 1.5.3 preparation — November 26, 2026
+## [1.5.4] — 2026-12-14
 
-**Final local 1.5.3 qualification passed; unpublished version.** The complete run passes: 178 unit tests, 179 E2E tests, five native modes in Chrome 158.0.8127.37 and Edge 158.0.4370.33, three interruptions per browser, three performance repetitions and ten PDF scenarios. Linux checks also pass on the exact Node 22.22.0 and 24.8.0 minima (178 unit tests each). See the [consolidation report](RAPPORT_CONSOLIDATION_1.5.3.md). Application commit `3352a12` is proposed in [PR #1](https://github.com/ScioNos/Scionos-Capture/pull/1), open and unmerged; merging requires explicit approval. Linux E2E and Windows scaling passed on that commit; Node 22/24 core checks and the filter passed on `81f7849` after fixing evidence links. See the [PR checks](https://github.com/ScioNos/Scionos-Capture/pull/1/checks) for the latest SHA; no complete success of that latest CI run is claimed yet. Definitive archive: 175,572 bytes, SHA-256 `f863e10d835425c9023cdb716f7f6bdaa5ce191f34982042417312a50a733d81`. No GitHub release or Store submission; public 1.5.2 links are preserved.
+Version 1.5.4 includes the changes from 1.5.3, [merged on December 9](https://github.com/ScioNos/Scionos-Capture/pull/1) without a separate release.
+
+- Native capture now skips page text extraction and stylesheet scans while retaining geometry checks. Updated guides, privacy policy and five store screenshots.
 
 - Export cancellation: Cancel and Escape prevent publication even after snapshot creation starts, during PDF rasterization or image-only page bands; temporary URL cleanup and retry are covered by eight passing targeted scenarios.
 
@@ -229,7 +231,8 @@ Version 1.5.1 is published on GitHub. The current Chrome Web Store status and di
 - Canvas-clipping zoom, non-responsive toolbar, incomplete translations, hard-coded shortcut, contrast, and accessible names.
 - Locale descriptions above 132 characters, editor reload data loss, and inaccurate retention wording.
 
-[Unreleased]: https://github.com/ScioNos/Scionos-Capture/compare/v1.5.2...HEAD
+[Unreleased]: https://github.com/ScioNos/Scionos-Capture/compare/v1.5.4...HEAD
+[1.5.4]: https://github.com/ScioNos/Scionos-Capture/compare/v1.5.2...v1.5.4
 [1.3.3]: https://github.com/ScioNos/Scionos-Capture/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/ScioNos/Scionos-Capture/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/ScioNos/Scionos-Capture/compare/v1.3.0...v1.3.1

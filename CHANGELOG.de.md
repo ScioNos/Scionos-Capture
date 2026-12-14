@@ -4,9 +4,11 @@
 
 ## [Unveröffentlicht]
 
-### Vorbereitung von 1.5.3 — 26. November 2026
+## [1.5.4] — 2026-12-14
 
-**Abschließende lokale Qualifizierung von 1.5.3 bestanden; unveröffentlichte Version.** Gesamtlauf bestanden: 178 Unit-Tests, 179 E2E-Tests, fünf native Modi in Chrome 158.0.8127.37 und Edge 158.0.4370.33, drei Unterbrechungen je Browser, drei Leistungswiederholungen und zehn PDF-Szenarien. Linux-Prüfungen bestehen auch mit den exakten Node-Mindestversionen 22.22.0 und 24.8.0 (je 178 Unit-Tests). Siehe [Konsolidierungsbericht](RAPPORT_CONSOLIDATION_1.5.3.md). Anwendungs-Commit `3352a12` wird in [PR #1](https://github.com/ScioNos/Scionos-Capture/pull/1) vorgeschlagen, offen und nicht zusammengeführt; die Zusammenführung erfordert eine ausdrückliche Freigabe. Linux-E2E und Windows-Skalierung bestanden auf diesem Commit; Node-22/24-Core-Prüfungen und Filter bestanden auf `81f7849` nach Korrektur der Nachweislinks. Den neuesten SHA zeigen die [PR-Prüfungen](https://github.com/ScioNos/Scionos-Capture/pull/1/checks); ein Gesamterfolg dieses letzten CI-Laufs wird noch nicht behauptet. Endgültiges Archiv: 175.572 Bytes, SHA-256 `f863e10d835425c9023cdb716f7f6bdaa5ce191f34982042417312a50a733d81`. Kein GitHub-Release und keine Store-Einreichung; öffentliche Links von 1.5.2 bleiben erhalten.
+Version 1.5.4 enthält die [am 9. Dezember übernommenen Änderungen](https://github.com/ScioNos/Scionos-Capture/pull/1) aus 1.5.3, die nicht separat veröffentlicht wurde.
+
+- Native Aufnahmen überspringen Textextraktion und Stylesheet-Analyse. Die Geometrieprüfung bleibt aktiv. Anleitungen, Datenschutzerklärung und fünf Store-Bilder wurden aktualisiert.
 
 - Exportabbruch: Abbrechen und Escape verhindern die Ausgabe auch nach Beginn der Momentaufnahme, während der PDF-Rasterung oder der Bildmodus-Seitenbänder; acht bestandene gezielte Szenarien prüfen temporäre URL-Bereinigung und erneuten Versuch.
 
@@ -220,7 +222,8 @@ Version 1.5.1 ist auf GitHub veröffentlicht. Der aktuelle Chrome-Web-Store-Stat
 - Vollständige 4-Sprachen-Unterstützung: Französisch, Englisch, Spanisch und Deutsch.
 - Volle Barrierefreiheit (WCAG, hohe Kontraste, Tastaturnavigation, Screenreader).
 
-[Unveröffentlicht]: https://github.com/ScioNos/Scionos-Capture/compare/v1.5.2...HEAD
+[Unveröffentlicht]: https://github.com/ScioNos/Scionos-Capture/compare/v1.5.4...HEAD
+[1.5.4]: https://github.com/ScioNos/Scionos-Capture/compare/v1.5.2...v1.5.4
 [1.3.3]: https://github.com/ScioNos/Scionos-Capture/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/ScioNos/Scionos-Capture/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/ScioNos/Scionos-Capture/compare/v1.3.0...v1.3.1

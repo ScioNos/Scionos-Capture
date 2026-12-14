@@ -2,7 +2,6 @@
 (function registerContentCaptureModule(globalScope) {
   function createContentCapture({ Utils, dom, transfer, text }) {
     const {
-      extractDomTextBlocks,
       getDocumentScrollSurface,
       findScrollSurface,
       findScrollSurfaceAtPoint,
@@ -91,20 +90,11 @@
         await countdown();
         const surface = getDocumentScrollSurface();
         const guard = dom.createAcquisitionGuard(surface);
-        try {
-          const response = await captureVisibleTab();
-          guard.assertGeometry();
-          const origin = dom.clientPointToSurface(surface, 0, 0);
-          const textBlocks = extractDomTextBlocks({
-            x: origin.x, y: origin.y, width: window.innerWidth, height: window.innerHeight
-          });
-          const prepared = await prepareDataUrlForEditor(response.dataUrl, textBlocks);
-          guard.assertGeometry();
-          if (!guard.textIsStable()) {
-            prepared.textBlocks = []; prepared.textLayerLimited = true;
-          }
-          await openPreparedCapture(prepared);
-        } finally { guard.close(); }
+        const response = await captureVisibleTab();
+        guard.assertGeometry();
+        const prepared = await prepareDataUrlForEditor(response.dataUrl);
+        guard.assertGeometry();
+        await openPreparedCapture(prepared);
       } catch (error) {
         if (error.name === 'AbortError') return;
         console.error('Visible capture failed:', error);
@@ -228,23 +218,10 @@
 
     async function openPreparedCapture(prepared) {
       checkpoint();
-      await transfer.openEditor(prepared.blob, prepared.scale, prepared.textBlocks, prepared.textLayerLimited, checkpoint,
+      // captureVisibleTab cannot bind a DOM snapshot to the pixels returned by Chrome.
+      // All native modes transfer only the image and the session metadata.
+      await transfer.openEditor(prepared.blob, prepared.scale, [], true, checkpoint,
         () => { checkpoint(); activeSession.committing = true; }, activeSession.source);
-    }
-
-    function collectTileText(blocks, surface, region, written) {
-      if (blocks.items.length >= 1500) { blocks.limited = true; return; }
-      const tileBlocks = extractDomTextBlocks(written, surface);
-      blocks.limited = blocks.limited || tileBlocks.limited;
-      // Only disjoint written strips contribute text, including the final overlapping tile.
-      for (const block of tileBlocks) {
-        const adjusted = { ...block, x: block.x + written.x - region.x, y: block.y + written.y - region.y };
-        const key = [adjusted.text, adjusted.x.toFixed(2), adjusted.y.toFixed(2)].join(':');
-        if (blocks.keys.has(key)) continue;
-        if (blocks.items.length >= 1500) { blocks.limited = true; break; }
-        blocks.keys.add(key);
-        blocks.items.push(adjusted);
-      }
     }
 
     function captureFullPageAttempt(surface, baseline, progress) {
@@ -262,12 +239,10 @@
       if (ys.length === 1 && region.y >= initial.y && region.y + region.height <= initial.y + baseline.viewportHeight) ys[0].scrollY = initial.y;
       if (!xs.length || !ys.length) throw new Error(text('scrollingInvalidRegion'));
       const anchored = createAnchoredElementManager(surface);
-      const blocks = { items: [], keys: new Set(), limited: false };
       const patches = [];
       const ownedSurfaces = new Set(), tileImages = new Set();
       let canvas, context, bitmapSize;
       let outputScale = 1;
-      let textUncertain = false;
       const geometry = surface.getCaptureRect();
       try {
         for (let row = 0; row < ys.length; row += 1) {
@@ -286,24 +261,19 @@
             const written = { x: region.x + xTile.destinationTop, y: region.y + yTile.destinationTop,
               width: xTile.sourceHeight, height: yTile.sourceHeight };
             updateProgress(progress, percent, outputScale < 0.9999);
-            let image, bottomPatches, guard;
+            let image, bottomPatches;
             try {
               anchored.prepare(index, xs.length * ys.length, dom.surfaceRectToClient(surface, written), row === ys.length - 1);
               progress.style.visibility = 'hidden';
-              guard = dom.createAcquisitionGuard(surface);
+              const guard = dom.createAcquisitionGuard(surface);
               await waitForPaint();
               const response = await captureVisibleTab();
               image = await loadImage(response.dataUrl);
               tileImages.add(image);
               guard.assertGeometry();
               assertStableMetrics(surface, baseline, bounded ? region : null);
-              if (!textUncertain) collectTileText(blocks, surface, region, written);
-              if (!guard.textIsStable()) {
-                textUncertain = true; blocks.items = []; blocks.limited = true;
-              }
               bottomPatches = anchored.getBottomPatches();
             } finally {
-              guard?.close();
               progress.style.visibility = 'visible';
               anchored.restore();
             }
@@ -348,17 +318,15 @@
               const sourceLeft = Math.round(viewportRect.left * sx), sourceTop = Math.round(viewportRect.top * sy);
               const sourceRight = Math.round(viewportRect.right * sx), sourceBottom = Math.round(viewportRect.bottom * sy);
               patch.getContext('2d').drawImage(image, sourceLeft, sourceTop, sourceRight - sourceLeft, sourceBottom - sourceTop, 0, 0, patch.width, patch.height);
-              patches.push({ patch, destination, bounds: { x: left - region.x, y: top - region.y, width: local.width, height: local.height } });
+              patches.push({ patch, destination });
             }
             image.src = ''; tileImages.delete(image);
           }
         }
-        for (const { patch, destination, bounds } of patches) {
+        for (const { patch, destination } of patches) {
           context.drawImage(patch, destination.x, destination.y);
-          blocks.items = Utils.filterTextBlocksIntersectingBounds(blocks.items, bounds);
         }
-        return await prepareCanvasForEditor(canvas, outputScale,
-          Utils.scaleTextBlocks(blocks.items, canvas.width / region.width, canvas.height / region.height), blocks.limited);
+        return await prepareCanvasForEditor(canvas, outputScale);
       } finally {
         // These allocations belong to this attempt, including partially drawn patches.
         for (const image of tileImages) image.src = '';

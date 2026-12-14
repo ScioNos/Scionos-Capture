@@ -6,9 +6,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et v
 
 ## [Unreleased]
 
-### Préparation 1.5.3 — 26 novembre 2026
+## [1.5.4] — 2026-12-14
 
-**Qualification locale finale 1.5.3 réussie, version non publiée.** La campagne complète passe : 178 tests unitaires, 179 E2E, cinq modes natifs dans Chrome 158.0.8127.37 et Edge 158.0.4370.33, trois interruptions par navigateur, trois répétitions de performance et dix scénarios PDF. Les contrôles Linux aux minima exacts Node 22.22.0 et 24.8.0 passent aussi (178 unitaires chacun). Voir le [rapport de consolidation](RAPPORT_CONSOLIDATION_1.5.3.md). Le commit applicatif `3352a12` est proposé dans la [PR #1](https://github.com/ScioNos/Scionos-Capture/pull/1), ouverte et non fusionnée ; sa fusion exige une validation explicite. Les E2E Linux et le scaling Windows ont réussi sur ce commit ; les contrôles core Node 22/24 et le filtre ont réussi sur `81f7849`, après correction des liens de preuves. Consultez les [checks de la PR](https://github.com/ScioNos/Scionos-Capture/pull/1/checks) pour le dernier SHA ; aucun succès global de cette dernière CI n’est encore revendiqué. Archive définitive : 175 572 octets, SHA-256 `f863e10d835425c9023cdb716f7f6bdaa5ce191f34982042417312a50a733d81`. Aucune release GitHub ni soumission Store ; les liens publics 1.5.2 sont conservés.
+La 1.5.4 inclut les changements de la 1.5.3, [fusionnés le 9 décembre](https://github.com/ScioNos/Scionos-Capture/pull/1) sans publication distincte.
+
+- Les captures natives évitent désormais l’extraction du texte de la page et l’analyse des feuilles de style. Les contrôles de géométrie restent actifs. Les guides, la politique de confidentialité et les cinq visuels de la boutique ont été actualisés.
 
 - Annulation des exports : Annuler et Échap arrêtent la publication du résultat même après le début du snapshot, pendant la rasterisation PDF ou les bandes image uniquement ; nettoyage des URL temporaires et nouvelle tentative couverts par huit scénarios ciblés réussis.
 
@@ -234,7 +236,8 @@ La version 1.5.1 est publiée sur GitHub. Le statut actuel et la version distrib
 - Descriptions localisées dépassant la limite de 132 caractères.
 - Conservation temporaire plus longue que celle annoncée et perte au rechargement de l’éditeur.
 
-[Unreleased]: https://github.com/ScioNos/Scionos-Capture/compare/v1.5.2...HEAD
+[Unreleased]: https://github.com/ScioNos/Scionos-Capture/compare/v1.5.4...HEAD
+[1.5.4]: https://github.com/ScioNos/Scionos-Capture/compare/v1.5.2...v1.5.4
 [1.3.3]: https://github.com/ScioNos/Scionos-Capture/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/ScioNos/Scionos-Capture/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/ScioNos/Scionos-Capture/compare/v1.3.0...v1.3.1

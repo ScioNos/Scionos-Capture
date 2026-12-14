@@ -1,8 +1,6 @@
-Scionos Capture 1.5.3
-
-Local 1.5.3 preparation, unpublished. No change to the remote Store listing or public 1.5.2 links.
-
 Capture web pages, annotate images and prepare documents locally with Scionos Capture. No account is required. Screenshots are processed on your device without sending them to a processing server.
+
+Version 1.5.4 checks that the tab and page stay the same during capture. Press Escape to cancel an export in progress.
 
 FIVE CAPTURE MODES
 Choose the visible area, a selection, a scrolling region, the whole page or an element. Adjust the bounds before confirming a selection. A cancellable delay lets you prepare a menu or a temporary page state. Browser internal pages and extension stores are protected and cannot be captured.
@@ -14,7 +12,7 @@ RESUME YOUR WORK
 Save a portable .scionos project to reopen later. Supported annotations remain editable; masks and crops become permanent when saved. The local library lets you search, rename, duplicate and delete projects. Its quota and retention period are adjustable, including a no-expiration option.
 
 EXPORT AND SHARE
-Export PNG, JPEG, WebP, HTML or Markdown/ZIP. Use your browser’s print function to save a PDF, with margin, orientation and pagination settings. Visible text collected during capture can make PDFs searchable; imported images do not provide OCR text recognition.
+Save a PNG, JPEG or WebP image, an HTML report or a Markdown ZIP archive. To create a PDF, choose the margins, orientation and page numbering, then use the browser’s print dialog. Titles and captions can remain searchable. Image-only PDF turns those into pixels too. Captured page text stays in the image, with no separate text layer or optical character recognition (OCR).
 
 PRIVACY AND LIMITATIONS
 Choose a source policy: sanitized removes URL queries and fragments; none removes sources and links; full keeps URLs without embedded credentials. Library exports use sanitized. URL paths, images, titles and captions may still contain sensitive information: review the result before sharing. Blur is a visual effect and does not replace a solid mask.

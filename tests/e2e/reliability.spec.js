@@ -948,15 +948,28 @@ test('blurred freehand paths include the segment between distant points',async()
  expect(result.middle[0]).toBeGreaterThan(50);expect(result.middle[0]).toBeLessThan(200);expect(result.outside).toEqual(result.original);await page.close();
 });
 
-test('independent text assembly stops after the global block cap while pixels still complete',async()=>{
- const page=await context.newPage();await prepareFullPageHarness(page,'<style>html,body{margin:0;height:2400px}</style>');
- const result=await page.evaluate(async()=>{
-  const utils=globalThis.ScionosCaptureUtils;const text=key=>key;const dom=globalThis.ScionosContentDom.create({Utils:utils,text});let calls=0;
-  const capture=globalThis.ScionosContentCapture.create({Utils:utils,text,dom:{...dom,createAcquisitionGuard:surface=>{const guard=dom.createAcquisitionGuard(surface);return {...guard,textIsStable:()=>true};},extractDomTextBlocks:()=>{calls++;return Array.from({length:1500},(_,i)=>({text:'word'+i,x:i/10,y:0,width:1,height:1}));}},transfer:globalThis.ScionosContentTransfer.create({Utils:utils,text})});
-  await capture.executeFullPageCapture();return {calls,blocks:globalThis.__openedCapture.textBlocks.length,limited:globalThis.__openedCapture.textLayerLimited};
- });
- expect(result).toEqual({calls:1,blocks:1500,limited:true});expect(await readOpenedCapture(page)).toMatchObject({height:2400});await page.close();
-});
+for (const [method, height] of [['executeVisibleCapture', 600], ['executeFullPageCapture', 2400]]) {
+  test(`${method} skips DOM text extraction and transfers pixels only`, async () => {
+    const page = await context.newPage();
+    try {
+      await prepareFullPageHarness(page, '<style>html,body{margin:0;height:2400px}p{margin:0}</style><p>Page text</p>');
+      const result = await page.evaluate(async method => {
+        const Utils = globalThis.ScionosCaptureUtils, text = key => key;
+        const dom = globalThis.ScionosContentDom.create({ Utils, text });
+        let calls = 0;
+        const capture = globalThis.ScionosContentCapture.create({
+          Utils, text, dom: { ...dom, extractDomTextBlocks() { calls++; return []; } },
+          transfer: globalThis.ScionosContentTransfer.create({ Utils, text })
+        });
+        await capture[method]();
+        const { textBlocks, textLayerLimited } = globalThis.__openedCapture;
+        return { calls, textBlocks, textLayerLimited };
+      }, method);
+      expect(result).toEqual({ calls: 0, textBlocks: [], textLayerLimited: true });
+      expect(await readOpenedCapture(page)).toMatchObject({ height });
+    } finally { await page.close(); }
+  });
+}
 
 test('HTML final size uses encoded bytes rather than string length',async()=>{
  const page=await context.newPage();await seedEditor(page,{width:100,height:100});

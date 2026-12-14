@@ -7,9 +7,10 @@ import { mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, URL } from 'node:url';
 import { chromium } from '@playwright/test';
+import { qualificationDirectory } from './qualification-directory.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const output = path.join(root, 'dist/consolidation-1.5.3');
+const output = qualificationDirectory;
 await mkdir(output, { recursive: true });
 const channels = process.argv.slice(2);
 if (!channels.length) channels.push('chrome', 'msedge');

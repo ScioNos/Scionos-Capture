@@ -10,10 +10,12 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { performance } from 'node:perf_hooks';
 import { chromium } from '@playwright/test';
+import { qualificationDirectory } from './qualification-directory.mjs';
+
 const exec = promisify(execFile);
 const checkout = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const options = { root: checkout, output: path.join(checkout, 'dist/consolidation-1.5.3/resource-memory.json'), label: 'current', repeats: 1, samples: 3, interval: 100 };
-const help = 'node scripts/resource-memory-smoke.mjs [--root ABS] [--baseline-root ABS] [--output dist/consolidation-1.5.3/name.json] [--label current|baseline] [--repeats 1..10] [--samples 1..10] [--interval 0..2000]';
+const options = { root: checkout, output: path.join(qualificationDirectory, 'resource-memory.json'), label: 'current', repeats: 1, samples: 3, interval: 100 };
+const help = `node scripts/resource-memory-smoke.mjs [--root ABS] [--baseline-root ABS] [--output dist/${path.basename(qualificationDirectory)}/name.json] [--label current|baseline] [--repeats 1..10] [--samples 1..10] [--interval 0..2000]`;
 if (process.argv.includes('--help')) { console.log(help); process.exit(0); }
 for (let i = 2; i < process.argv.length; i += 2) {
   const key = process.argv[i].slice(2), value = process.argv[i + 1];
@@ -25,8 +27,8 @@ for (const key of ['repeats', 'samples']) assert(Number.isInteger(options[key]) 
 assert(Number.isInteger(options.interval) && options.interval >= 0 && options.interval <= 2000, help);
 for (const root of [options.root, options['baseline-root']].filter(Boolean)) assert(path.isAbsolute(root), 'Roots must be absolute.');
 options.output = path.resolve(options.output);
-const rel = path.relative(path.join(checkout, 'dist/consolidation-1.5.3'), options.output);
-assert(rel && !rel.startsWith('..') && !path.isAbsolute(rel) && rel.endsWith('.json'), 'Output must be JSON under dist/consolidation-1.5.3/.');
+const rel = path.relative(qualificationDirectory, options.output);
+assert(rel && !rel.startsWith('..') && !path.isAbsolute(rel) && rel.endsWith('.json'), `Output must be JSON under ${qualificationDirectory}.`);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function identity(root) {
   const files = {};

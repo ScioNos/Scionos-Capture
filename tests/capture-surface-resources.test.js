@@ -31,8 +31,7 @@ function captureHarness() {
     createAnchoredElementManager: () => ({ prepare() {}, restore() {}, getBottomPatches: () => [{ left: 0, top: 550, right: 800, bottom: 600 }] }),
     surfaceRectToClient: (_surface, rect) => rect,
     clientPointToSurface: (_surface, x, y) => ({ x, y: y + state.position.y }),
-    createAcquisitionGuard: () => ({ assertGeometry() {}, textIsStable: () => false, close() {} }),
-    extractDomTextBlocks: () => [],
+    createAcquisitionGuard: () => ({ assertGeometry() {} }),
     getSurfaceCaptureCrop: () => ({ scaleX: 1, scaleY: 1, crop: { x: 0, y: 0, width: 800, height: 600 } })
   };
   const transfer = {

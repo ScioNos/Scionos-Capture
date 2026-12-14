@@ -1,8 +1,6 @@
-Scionos Capture 1.5.3
-
-Préparation locale 1.5.3, non publiée. Aucune modification de la fiche Store distante ni des liens publics 1.5.2.
-
 Capturez une page web, annotez vos images et préparez vos documents localement avec Scionos Capture. Aucun compte n’est nécessaire. Les captures sont traitées sur votre appareil, sans envoi à un serveur de traitement.
+
+La version 1.5.4 vérifie que l’onglet et la page restent les mêmes pendant la capture. Vous pouvez annuler un export en cours avec Échap.
 
 CINQ MODES DE CAPTURE
 Choisissez la zone visible, une sélection, une zone défilante, la page entière ou un élément. Ajustez les limites avant de confirmer une sélection. Un délai annulable permet de préparer un menu ou un état temporaire de la page. Les pages internes du navigateur et les boutiques d’extensions sont protégées et ne sont pas capturables.
@@ -14,7 +12,7 @@ REPRENDRE VOTRE TRAVAIL
 Enregistrez un projet portable .scionos pour le rouvrir plus tard. Les annotations prises en charge restent modifiables ; les masques et les recadrages deviennent définitifs à l’enregistrement. La bibliothèque locale permet de rechercher, renommer, dupliquer et supprimer vos projets. Son quota et sa durée de conservation sont réglables, avec une option sans expiration.
 
 EXPORTER ET PARTAGER
-Exportez en PNG, JPEG, WebP, HTML ou Markdown/ZIP. Utilisez l’impression du navigateur pour enregistrer en PDF, avec réglages des marges, de l’orientation et de la pagination. Le texte visible collecté lors d’une capture peut rendre le PDF recherchable ; les images importées ne fournissent pas de reconnaissance de texte OCR.
+Enregistrez une image PNG, JPEG ou WebP, un rapport HTML ou une archive Markdown/ZIP. Pour créer un PDF, choisissez les marges, l’orientation et la pagination, puis utilisez l’impression du navigateur. Les titres et légendes peuvent rester recherchables. Le mode « PDF image uniquement » les convertit aussi en pixels. Le texte des pages capturées reste dans l’image, sans couche de texte ni reconnaissance de caractères (OCR).
 
 CONFIDENTIALITÉ ET LIMITES
 Choisissez une politique de sources : sanitized retire les paramètres et fragments d’URL ; none retire les sources et liens ; full conserve les URL sans identifiants intégrés. Les exports de bibliothèque utilisent sanitized. Les chemins d’URL, images, titres et légendes peuvent encore contenir des informations sensibles : vérifiez le résultat avant de le partager. Le flou reste un effet visuel et ne remplace pas un masque solide.

@@ -1,0 +1,94 @@
+{
+  "version": "1.5.4",
+  "generatedAt": "2026-12-14T14:12:45.941Z",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "locale": "fr-FR",
+  "disposableProfile": true,
+  "extensionUiModified": false,
+  "demoContent": "Local fictional demonstration guide. No personal data or remote site.",
+  "selectionCoverage": "Production UI scripts injected by existing e2e helper; transport stubbed; no capture requested.",
+  "popupCoverage": "Actual popup document opened as extension tab at native 340px body width.",
+  "validations": {
+    "markdownZip": {
+      "name": "Guide_de_capture_—_Démonstration_2026-12-14_15-12.zip",
+      "bytes": 134964,
+      "signature": "PK0304"
+    },
+    "project": {
+      "items": 2,
+      "annotations": [
+        1,
+        0
+      ]
+    }
+  },
+  "images": [
+    {
+      "name": "screenshot-real-1-composition-v1.5.4.png",
+      "width": 1280,
+      "height": 800,
+      "bytes": 166129,
+      "sha256": "247d42c1fe6d7889dd1c9696295e9fa3ba74c4108db6ec55050702e3067b167e",
+      "checks": [
+        "real editor",
+        "installed version",
+        "two imported demo images",
+        "editable arrow annotation",
+        "library save"
+      ]
+    },
+    {
+      "name": "screenshot-real-2-bibliotheque-v1.5.4.png",
+      "width": 1280,
+      "height": 800,
+      "bytes": 66559,
+      "sha256": "d940bc2a1e5e131397e45772bbff149607ae1ac85e36065eea228a42bb7f776b",
+      "checks": [
+        "real saved projects",
+        "duplicate and rename through UI",
+        "30-day retention and 256 MiB quota"
+      ]
+    },
+    {
+      "name": "screenshot-real-3-export-v1.5.4.png",
+      "width": 1280,
+      "height": 800,
+      "bytes": 110465,
+      "sha256": "57d244c938034b7ab5925e78223e66a69576955b9842c4c9bdbfe11222ac2934",
+      "checks": [
+        "real export dialog",
+        "six formats asserted",
+        "PDF paper, orientation, margins, headers and pagination visible"
+      ]
+    },
+    {
+      "name": "screenshot-real-4-selection-v1.5.4.png",
+      "width": 1280,
+      "height": 800,
+      "bytes": 52912,
+      "sha256": "c8e09a9b36facbc1f93356d1c324310c3d53e574b958cb31d769a97ebb407720",
+      "checks": [
+        "production selection overlay",
+        "real resize handles",
+        "local demo page",
+        "no synthetic captured pixels"
+      ]
+    },
+    {
+      "name": "screenshot-real-5-popup-v1.5.4.png",
+      "width": 1280,
+      "height": 800,
+      "bytes": 183032,
+      "sha256": "a5f56163f6c1b0395fd3a4042ead9feb561b73c28b104070311336e66b61710b",
+      "checks": [
+        "unmodified popup document",
+        "installed version",
+        "composition entry",
+        "three-second delay"
+      ]
+    }
+  ]
+}

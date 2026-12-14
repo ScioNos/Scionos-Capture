@@ -569,45 +569,11 @@
       return current;
     }
 
-    // Observe through screenshot decoding and text extraction. Changes that leave
-    // the final DOM identical still invalidate its association with earlier pixels.
+    // Guard the geometry across asynchronous capture and decoding. Native captures
+    // never attach DOM text, so no stylesheet scan or mutation observer is needed.
     function createAcquisitionGuard(surface) {
       const position = surface.getPosition(), geometry = surface.getCaptureRect();
       const metrics = surface.getMetrics();
-      let dirty = typeof globalThis.MutationObserver !== 'function';
-      const extensionNode = node => Boolean((node?.nodeType === 3 ? node.parentElement : node)?.closest?.('[data-scionos-capture]'));
-      const consume = records => {
-        if (records.some(record => !extensionNode(record.target)
-          && !(record.type === 'childList' && [...record.addedNodes, ...record.removedNodes].length
-            && [...record.addedNodes, ...record.removedNodes].every(extensionNode)))) dirty = true;
-      };
-      const cssFingerprint = () => {
-        try {
-          let bytes = 0, rules = 0;
-          const deadline = Date.now() + 25;
-          const sheets = [...(document.styleSheets || []), ...(document.adoptedStyleSheets || [])];
-          const value = sheets.map(sheet => {
-            const contents = Array.from(sheet.cssRules, rule => {
-              if (Date.now() > deadline || ++rules > 10000 || (bytes += rule.cssText.length) > 1024 * 1024) throw new Error('CSS budget');
-              return rule.cssText;
-            });
-            return [sheet.disabled, sheet.media?.mediaText, contents];
-          });
-          return JSON.stringify(value);
-        } catch { dirty = true; return null; }
-      };
-      const initialCss = cssFingerprint();
-      // captureVisibleTab is asynchronous and has no atomic DOM/render token.
-      // CSSOM/adoptedStyleSheets can change and revert in the page's MAIN world
-      // without an observable mutation in this isolated world. Even equal start
-      // and end states cannot attest what was painted in between. Until independent
-      // pixel/text evidence exists, native captures must omit all DOM-derived text.
-      const pixelTextAssociationVerified = false;
-      const observer = typeof globalThis.MutationObserver === 'function' ? new globalThis.MutationObserver(consume) : null;
-      observer?.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
-      // CSS animations and media can repaint without a DOM mutation.
-      if (document.getAnimations?.().some(animation => animation.playState === 'running')
-        || document.querySelector?.('video, canvas, iframe, object, embed')) dirty = true;
       return {
         assertGeometry() {
           const currentPosition = surface.getPosition(), currentGeometry = surface.getCaptureRect();
@@ -617,13 +583,7 @@
             || ['viewportWidth', 'viewportHeight', 'fullWidth'].some(key => Math.abs(currentMetrics[key] - metrics[key]) > 0.5)) {
             throw layoutChangedError();
           }
-        },
-        textIsStable() {
-          if (observer) consume(observer.takeRecords());
-          if (cssFingerprint() !== initialCss) dirty = true;
-          return !dirty && pixelTextAssociationVerified;
-        },
-        close() { observer?.disconnect(); }
+        }
       };
     }
 

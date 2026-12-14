@@ -1,8 +1,6 @@
-Scionos Capture 1.5.3
-
-Preparación local 1.5.3, sin publicar. Sin cambios en la ficha remota de la tienda ni en los enlaces públicos 1.5.2.
-
 Captura páginas web, anota imágenes y prepara documentos localmente con Scionos Capture. No necesitas una cuenta. Las capturas se procesan en tu dispositivo sin enviarlas a un servidor de procesamiento.
+
+La versión 1.5.4 comprueba que la pestaña y la página sigan siendo las mismas durante la captura. Pulsa Esc para cancelar una exportación en curso.
 
 CINCO MODOS DE CAPTURA
 Elige el área visible, una selección, una región desplazable, la página completa o un elemento. Ajusta los límites antes de confirmar una selección. Un retardo cancelable permite preparar un menú o un estado temporal de la página. Las páginas internas del navegador y las tiendas de extensiones están protegidas y no se pueden capturar.
@@ -14,7 +12,7 @@ RETOMAR EL TRABAJO
 Guarda un proyecto portátil .scionos para abrirlo más adelante. Las anotaciones compatibles siguen siendo editables; las máscaras y los recortes son permanentes al guardar. La biblioteca local permite buscar, renombrar, duplicar y eliminar proyectos. Su cuota y su periodo de conservación son ajustables, con una opción sin caducidad.
 
 EXPORTAR Y COMPARTIR
-Exporta en PNG, JPEG, WebP, HTML o Markdown/ZIP. Utiliza la impresión del navegador para guardar un PDF, con ajustes de márgenes, orientación y paginación. El texto visible recogido durante la captura puede permitir búsquedas en el PDF; las imágenes importadas no ofrecen reconocimiento de texto OCR.
+Guarda imágenes PNG, JPEG o WebP, informes HTML o archivos Markdown/ZIP. Para crear un PDF, elige los márgenes, la orientación y la paginación y usa la opción de impresión del navegador. Los títulos y las leyendas pueden seguir siendo buscables. El modo «PDF solo imagen» también los convierte en píxeles. El texto de la página capturada queda en la imagen, sin capa de texto adicional ni reconocimiento óptico de caracteres (OCR).
 
 PRIVACIDAD Y LÍMITES
 Elige una política de fuentes: sanitized elimina parámetros y fragmentos de URL; none elimina fuentes y enlaces; full conserva las URL sin credenciales integradas. Las exportaciones de biblioteca utilizan sanitized. Las rutas de URL, imágenes, títulos y leyendas pueden seguir conteniendo información sensible: revisa el resultado antes de compartirlo. El desenfoque es un efecto visual y no sustituye una máscara sólida.

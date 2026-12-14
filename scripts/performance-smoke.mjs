@@ -10,9 +10,10 @@ import { deflateSync } from 'node:zlib';
 import { setInterval, clearInterval } from 'node:timers';
 import { performance } from 'node:perf_hooks';
 import { chromium } from '@playwright/test';
+import { qualificationDirectory } from './qualification-directory.mjs';
 
 const checkout = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const options = { root: checkout, output: path.join(checkout, 'dist/performance-smoke.json'), repeats: 3 };
+const options = { root: checkout, output: path.join(qualificationDirectory, 'performance-smoke.json'), repeats: 3 };
 for (let index = 2; index < process.argv.length; index += 2) {
   const key = process.argv[index];
   const value = process.argv[index + 1];

@@ -4,9 +4,11 @@
 
 ## [Sin publicar]
 
-### Preparación de 1.5.3 — 26 de noviembre de 2026
+## [1.5.4] — 2026-12-14
 
-**Calificación local final de 1.5.3 superada; versión sin publicar.** Campaña completa superada: 178 pruebas unitarias, 179 E2E, cinco modos nativos en Chrome 158.0.8127.37 y Edge 158.0.4370.33, tres interrupciones por navegador, tres repeticiones de rendimiento y diez escenarios PDF. Los controles Linux también pasan con los mínimos exactos Node 22.22.0 y 24.8.0 (178 pruebas unitarias cada uno). Véase el [informe de consolidación](RAPPORT_CONSOLIDATION_1.5.3.md). El commit de aplicación `3352a12` se propone en la [PR #1](https://github.com/ScioNos/Scionos-Capture/pull/1), abierta y sin fusionar; la fusión requiere aprobación explícita. Los E2E Linux y el escalado Windows pasaron en ese commit; los controles core Node 22/24 y el filtro pasaron en `81f7849` tras corregir los enlaces de pruebas. Consulta los [checks de la PR](https://github.com/ScioNos/Scionos-Capture/pull/1/checks) para el último SHA; todavía no se afirma un éxito completo de esa última CI. Archivo definitivo: 175.572 bytes, SHA-256 `f863e10d835425c9023cdb716f7f6bdaa5ce191f34982042417312a50a733d81`. Sin release GitHub ni envío a la tienda; se conservan los enlaces públicos de 1.5.2.
+La versión 1.5.4 incluye los cambios de la 1.5.3, [integrados el 9 de diciembre](https://github.com/ScioNos/Scionos-Capture/pull/1) sin publicación independiente.
+
+- Las capturas nativas omiten la extracción de texto y el análisis de hojas de estilo, manteniendo los controles geométricos. Se han actualizado las guías, la política de privacidad y cinco imágenes de la tienda.
 
 - Cancelación de exportaciones: Cancelar y Escape impiden publicar el resultado incluso después de iniciar la instantánea, durante la rasterización PDF o las bandas solo imagen; ocho escenarios específicos superados cubren limpieza de URL temporales y reintento.
 
@@ -220,7 +222,8 @@ La versión 1.5.1 está publicada en GitHub. El estado actual de Chrome Web Stor
 - Soporte completo en 4 idiomas: francés, inglés, español y alemán.
 - Accesibilidad total (WCAG, alto contraste, navegación por teclado, lectores de pantalla).
 
-[Sin publicar]: https://github.com/ScioNos/Scionos-Capture/compare/v1.5.2...HEAD
+[Sin publicar]: https://github.com/ScioNos/Scionos-Capture/compare/v1.5.4...HEAD
+[1.5.4]: https://github.com/ScioNos/Scionos-Capture/compare/v1.5.2...v1.5.4
 [1.3.3]: https://github.com/ScioNos/Scionos-Capture/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/ScioNos/Scionos-Capture/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/ScioNos/Scionos-Capture/compare/v1.3.0...v1.3.1
