@@ -120,10 +120,37 @@
         const child=()=>{locked=true;if(history.length){selected=history.pop();draw();}};
         for(const [key,action] of [['selectionParent',parent],['selectionChild',child],['selectionCapture',()=>finish(selected?{element:selected,full}:null)],['selectionCancel',()=>finish(null)]]){const b=document.createElement('button');b.type='button';b.textContent=text(key);b.style.cssText='padding:7px;margin:4px';b.addEventListener('click',action);panel.append(b);}
         const mode=document.createElement('select');mode.setAttribute('aria-label',text('elementTitle'));for(const [value,key]of [['visible','elementVisible'],['full','elementFull']]){const o=document.createElement('option');o.value=value;o.textContent=text(key);mode.append(o);}mode.addEventListener('change',()=>{full=mode.value==='full';});panel.append(mode);
-        overlay.addEventListener('pointermove',event=>{if(panel.contains(event.target)||locked)return;overlay.close();try{let el=document.elementFromPoint(event.clientX,event.clientY);while(el?.shadowRoot){const nested=el.shadowRoot.elementFromPoint(event.clientX,event.clientY);if(!nested||nested===el)break;el=nested;}if(el&&!el.closest('[data-scionos-capture]')){selected=el;history=[];draw();}}finally{overlay.showModal();}});
-        overlay.addEventListener('click',event=>{if(panel.contains(event.target))return;event.preventDefault();event.stopPropagation();if(selected)finish({element:selected,full});});
+        function selectAtPoint(x, y) {
+          if (overlay.open) overlay.close();
+          try {
+            let element = document.elementFromPoint(x, y);
+            while (element?.shadowRoot) {
+              const nested = element.shadowRoot.elementFromPoint(x, y);
+              if (!nested || nested === element) break;
+              element = nested;
+            }
+            selected = element && !element.closest('[data-scionos-capture]') ? element : null;
+            history = [];
+            outline.hidden = !selected;
+            draw();
+          } finally { overlay.showModal(); }
+        }
+        overlay.addEventListener('pointermove', event => {
+          if (!locked && !panel.contains(event.target)) selectAtPoint(event.clientX, event.clientY);
+        });
+        overlay.addEventListener('click', event => {
+          if (panel.contains(event.target)) return;
+          event.preventDefault(); event.stopPropagation();
+          // Un toucher immobile peut confirmer la cible sans aucun pointermove.
+          if (!locked) selectAtPoint(event.clientX, event.clientY);
+          if (selected) finish({ element: selected, full });
+        });
         overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();finish(null);}if(event.key==='ArrowUp'&&!event.target.closest('select')){event.preventDefault();parent();}if(event.key==='ArrowDown'&&!event.target.closest('select')){event.preventDefault();child();}if(event.key==='Enter'&&event.target===overlay){event.preventDefault();if(selected)finish({element:selected,full});}});
-        overlay.addEventListener('cancel',event=>{event.preventDefault();finish(null);});overlay.append(outline,panel);(document.fullscreenElement || document.documentElement).append(overlay);overlay.showModal();overlay.close();selected=document.elementFromPoint(window.innerWidth/2,window.innerHeight/2);overlay.showModal();draw();overlay.focus();
+        overlay.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
+        overlay.append(outline, panel);
+        (document.fullscreenElement || document.documentElement).append(overlay);
+        selectAtPoint(window.innerWidth / 2, window.innerHeight / 2);
+        overlay.focus();
       });
     }
     return Object.freeze({adjust,pickElement});

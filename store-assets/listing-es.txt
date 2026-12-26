@@ -1,6 +1,6 @@
 Captura páginas web, anota imágenes y prepara documentos localmente con Scionos Capture. No necesitas una cuenta. Las capturas se procesan en tu dispositivo sin enviarlas a un servidor de procesamiento.
 
-La versión 1.5.4 comprueba que la pestaña y la página sigan siendo las mismas durante la captura. Pulsa Esc para cancelar una exportación en curso.
+Novedades de la versión 1.6.0: descarga archivos PDF directamente, con o sin reconocimiento local de texto. Pulsa Esc para cancelar el proceso. La versión 1.6.0 requiere Chrome 145 o una versión posterior.
 
 CINCO MODOS DE CAPTURA
 Elige el área visible, una selección, una región desplazable, la página completa o un elemento. Ajusta los límites antes de confirmar una selección. Un retardo cancelable permite preparar un menú o un estado temporal de la página. Las páginas internas del navegador y las tiendas de extensiones están protegidas y no se pueden capturar.
@@ -12,7 +12,11 @@ RETOMAR EL TRABAJO
 Guarda un proyecto portátil .scionos para abrirlo más adelante. Las anotaciones compatibles siguen siendo editables; las máscaras y los recortes son permanentes al guardar. La biblioteca local permite buscar, renombrar, duplicar y eliminar proyectos. Su cuota y su periodo de conservación son ajustables, con una opción sin caducidad.
 
 EXPORTAR Y COMPARTIR
-Guarda imágenes PNG, JPEG o WebP, informes HTML o archivos Markdown/ZIP. Para crear un PDF, elige los márgenes, la orientación y la paginación y usa la opción de impresión del navegador. Los títulos y las leyendas pueden seguir siendo buscables. El modo «PDF solo imagen» también los convierte en píxeles. El texto de la página capturada queda en la imagen, sin capa de texto adicional ni reconocimiento óptico de caracteres (OCR).
+Guarda imágenes PNG, JPEG o WebP, informes HTML o archivos Markdown/ZIP. Elige el papel, los márgenes y la paginación. Selecciona Descargar PDF o Imprimir (sin OCR).
+
+En el modo estándar se puede buscar texto en títulos, leyendas, encabezados y pies de página. Para buscar también en las imágenes, activa el OCR para esta exportación y elige francés, inglés, alemán o español. El OCR está desactivado de forma predeterminada y se ejecuta en tu dispositivo tras aplicar los recortes y las máscaras. El texto reconocido se guarda en el PDF, no en el proyecto. PDF solo imagen desactiva el OCR y genera un PDF sin capa de texto ni enlaces activos.
+
+El OCR puede tardar y cometer errores, sobre todo en imágenes con ruido. La selección y la copia dependen del lector de PDF.
 
 PRIVACIDAD Y LÍMITES
 Elige una política de fuentes: sanitized elimina parámetros y fragmentos de URL; none elimina fuentes y enlaces; full conserva las URL sin credenciales integradas. Las exportaciones de biblioteca utilizan sanitized. Las rutas de URL, imágenes, títulos y leyendas pueden seguir conteniendo información sensible: revisa el resultado antes de compartirlo. El desenfoque es un efecto visual y no sustituye una máscara sólida.

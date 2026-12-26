@@ -6,9 +6,20 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et v
 
 ## [Unreleased]
 
+## [1.6.0] — En préparation locale — non publiée
+
+- Le minimum passe de Chrome 106 à Chrome 145.
+- Téléchargement direct du PDF depuis l’éditeur, avec PDFKit et la police Noto Sans intégrés. Les sources incluses dans les en-têtes et pieds de page peuvent être cliquables. L’impression du navigateur reste accessible sans OCR.
+- OCR local facultatif pour le PDF direct : une langue au choix (français, anglais, espagnol ou allemand), progression par page et annulation. Seuls les pixels finaux après rognage et masquage sont analysés. Les mots reconnus peuvent être inexacts et ne sont enregistrés ni dans les projets ni dans la bibliothèque.
+- L’OCR est décoché à l’ouverture et désactivé en mode image uniquement. Aucune couche de texte issue du DOM. Le moteur WebAssembly et ses modèles sont intégrés au paquet ; la politique de sécurité autorise `wasm-unsafe-eval` sans nouvelle permission.
+- La saisie refusée reste modifiable. Une suppression pendant un déplacement préserve les autres annotations. L’éditeur signale les sauvegardes en cours et la bibliothèque détecte les modifications concurrentes des réglages et des projets à dupliquer.
+- La capture vérifie la position de l’élément à chaque prise. Correction du rognage au clavier, de la pagination PDF et de l’ordre de lecture OCR sous un titre. Le raccourci HTML permet aussi d’annuler. Les pages successives peuvent réutiliser le même bitmap.
+
 ## [1.5.4] — 2026-12-14
 
 La 1.5.4 inclut les changements de la 1.5.3, [fusionnés le 9 décembre](https://github.com/ScioNos/Scionos-Capture/pull/1) sans publication distincte.
+
+**1.5.4 — publiée sur GitHub.** Release GitHub : [v1.5.4](https://github.com/ScioNos/Scionos-Capture/releases/tag/v1.5.4). La [fiche publique du Chrome Web Store](https://chromewebstore.google.com/detail/modfkdhgnhbfilpfanjginilabajchbe) affiche la version 1.5.4, mise à jour le 15 décembre 2026.
 
 - Les captures natives évitent désormais l’extraction du texte de la page et l’analyse des feuilles de style. Les contrôles de géométrie restent actifs. Les guides, la politique de confidentialité et les cinq visuels de la boutique ont été actualisés.
 

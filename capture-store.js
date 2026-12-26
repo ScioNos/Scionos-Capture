@@ -304,13 +304,26 @@
     return stored ? validSettings(stored) : { ...DEFAULT_LIBRARY_SETTINGS };
   }
 
-  async function setLibrarySettings(settings) {
+  async function setLibrarySettings(settings, { expectedSettings } = {}) {
     const normalized = validSettings(settings);
+    const expected = expectedSettings === undefined ? null : validSettings(expectedSettings);
     return libraryTransaction('readwrite', async transaction => {
+      const config = transaction.objectStore(LIBRARY_CONFIG);
+      if (expected) {
+        const stored = await libraryRequest(config.get('settings'));
+        const current = stored ? validSettings(stored) : DEFAULT_LIBRARY_SETTINGS;
+        // Fusionner les champs indépendants ; un même champ modifié différemment exige confirmation.
+        for (const key of ['quotaBytes', 'retentionDays']) {
+          if (normalized[key] === expected[key]) normalized[key] = current[key];
+          else if (current[key] !== expected[key] && normalized[key] !== current[key]) {
+            throw libraryError('LIBRARY_SETTINGS_CONFLICT', 'Library settings changed.');
+          }
+        }
+      }
       const records = await libraryRequest(transaction.objectStore(LIBRARY_META).getAll());
       const usedBytes = records.reduce((sum, record) => sum + record.size, 0);
       if (usedBytes > normalized.quotaBytes) throw libraryError('LIBRARY_QUOTA_EXCEEDED', 'Current library exceeds the requested quota.');
-      transaction.objectStore(LIBRARY_CONFIG).put({ key: 'settings', ...normalized });
+      config.put({ key: 'settings', ...normalized });
       return normalized;
     });
   }
@@ -399,7 +412,7 @@
     }, [LIBRARY_META, LIBRARY_CONTENT]);
   }
 
-  async function duplicateLibraryProject(id, newId, { title, expectedRevision } = {}) {
+  async function duplicateLibraryProject(id, newId, { title, blob, expectedRevision } = {}) {
     validId(id); validId(newId);
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) throw libraryError('INVALID_LIBRARY_INPUT', 'A positive expected revision is required.');
     return libraryTransaction('readwrite', async transaction => {
@@ -410,7 +423,7 @@
       checkRevision(source, expectedRevision);
       if (!content || !(content.blob instanceof Blob)) throw libraryError('LIBRARY_CORRUPT', 'Project content is missing.');
       return writeLibraryProject(transaction, { id: newId, title: title === undefined ? source.title : title,
-        source: source.source, thumbnail: source.thumbnail, blob: content.blob }, null, Date.now());
+        source: source.source, thumbnail: source.thumbnail, blob: blob === undefined ? content.blob : blob }, null, Date.now());
     });
   }
 

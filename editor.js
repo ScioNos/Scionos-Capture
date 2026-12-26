@@ -158,6 +158,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   let documentRevision = 0;
   let compositionBusy = false;
   let thumbnailTimer = null;
+  let thumbnailDirty = false;
+  let pendingLibrarySaves = 0;
   const byId = id => document.getElementById(id);
   const compositionSettings = { direction: 'vertical', gap: 0, padding: 0, background: '#ffffff', title: '', numbered: false };
   const copyLabels = {
@@ -192,6 +194,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   function markDocumentDirty() {
     documentDirty = true;
     documentRevision += 1;
+  }
+
+  function markPixelsDirty() {
+    markDocumentDirty();
+    thumbnailDirty = true;
     clearTimeout(thumbnailTimer);
     thumbnailTimer = setTimeout(() => { persistActiveItem(); refreshComposition(); }, 100);
   }
@@ -217,14 +224,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     const item = compositionItems.find(entry => entry.id === activeItemId);
     if (!item) return;
     Object.assign(item, { baseImage, operations, annotationUndo, annotationRedo, activeTextBlocks, committedSurface, captureRecord, currentStepNumber });
-    updateItemThumbnail(item);
+    if (thumbnailDirty) {
+      clearTimeout(thumbnailTimer);
+      updateItemThumbnail(item);
+      thumbnailDirty = false;
+    }
   }
 
   function selectCompositionItem(id) {
     if (id !== activeItemId && !allowDocumentAction()) return false;
-    if (id !== activeItemId && annotationDrag) finishAnnotationDrag(annotationDrag.pointerId);
     persistActiveItem();
     const item = compositionItems.find(entry => entry.id === id);
+    thumbnailDirty = false;
+    clearTimeout(thumbnailTimer);
     activeItemId = item?.id || null;
     baseImage = item?.baseImage || null;
     operations = item?.operations || [];
@@ -248,10 +260,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     return true;
   }
 
+  let compositionFrame = null;
+  function scheduleCompositionRefresh() {
+    if (compositionFrame === null) compositionFrame = requestAnimationFrame(refreshComposition);
+  }
+
   function refreshComposition() {
     const list = byId('composition-items');
+    if (compositionFrame !== null) cancelAnimationFrame(compositionFrame);
+    compositionFrame = null;
     const selected = compositionItems.find(item => item.id === activeItemId);
-    list.replaceChildren();
+    const rows = [];
     compositionItems.forEach((item, index) => {
       const li = document.createElement('li');
       const button = document.createElement('button');
@@ -265,8 +284,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       button.append(image, label);
       button.addEventListener('click', () => selectCompositionItem(item.id));
       li.append(button);
-      list.append(li);
+      rows.push(li);
     });
+    list.replaceChildren(...rows);
     const index = compositionItems.indexOf(selected);
     byId('composition-count').textContent = `${compositionItems.length} / 30`;
     byId('item-up').disabled = index <= 0;
@@ -282,14 +302,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (document.activeElement !== input) input.value = selected?.[name] || '';
     }
     const preview = byId('composition-preview');
-    preview.replaceChildren();
     preview.style.background = compositionSettings.background;
+    const previewNodes = [];
     if (compositionSettings.title) {
       const heading = document.createElement('p');
       heading.className = 'preview-doc-title';
       heading.style.color = '#111111';
       heading.textContent = compositionSettings.title;
-      preview.append(heading);
+      previewNodes.push(heading);
     }
     const track = document.createElement('div');
     track.className = 'composition-preview-track';
@@ -316,7 +336,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       track.append(figure);
     });
-    preview.append(track);
+    preview.replaceChildren(...previewNodes, track);
   }
 
   function updateCompositionTexts() {
@@ -325,6 +345,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     downloadButton.title = compositionText('export');
     downloadButton.setAttribute('aria-label', compositionText('export'));
     byId('editor-version').textContent = `v${chrome.runtime.getManifest().version}`;
+    updateSavingStatus();
     if (!baseImage) emptyState.textContent = compositionText('empty');
     refreshComposition();
   }
@@ -382,16 +403,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           const matchesRaw = bitmap.width === header.width && bitmap.height === header.height;
           const matchesOriented = bitmap.width === header.orientedWidth && bitmap.height === header.orientedHeight;
           if ((!matchesRaw && !matchesOriented) || bitmap.width > 16384 || bitmap.height > 16384 || bitmap.width * bitmap.height > 16000000) throw new Error(compositionText('imageDimensions'));
-          const dimensions = ScionosCaptureUtils.computeOutputDimensions(bitmap.width, bitmap.height, 1);
-          const usedPixels = [...compositionItems, ...additions].reduce((sum, item) => sum + retainedItemPixels(item), 0);
-          if (usedPixels + dimensions.width * dimensions.height > MAX_DOCUMENT_PIXELS) throw new Error(compositionText('memoryLimit'));
-          if (dimensions.reduced) {
-            const resized = await createImageBitmap(bitmap, { resizeWidth: dimensions.width, resizeHeight: dimensions.height, resizeQuality: 'high' });
-            bitmap.close();
-            bitmap = resized;
-            showToast(compositionText('reduced'));
-          }
-          const entry = makeSessionItem(bitmap, { blob: file, title: file.name || '', url: '', timestamp: Date.now(), scale: dimensions.scale, textBlocks: [], textCoordinateSpace: 'bitmap' }, { title: '', inputBytes: file.size });
+          const entry = makeSessionItem(bitmap, { blob: file, title: file.name || '', url: '', timestamp: Date.now(), scale: 1, textBlocks: [], textCoordinateSpace: 'bitmap' }, { title: '', inputBytes: file.size });
           try {
             entry.projectImageBytes = (await canvasPngBlob(entry.committedSurface)).size;
             measureEditableProject({ items: [...compositionItems, ...additions, entry] });
@@ -504,13 +516,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (frozen.thumbnailSurface) { frozen.thumbnailSurface.width = frozen.thumbnailSurface.height = 1; frozen.thumbnailSurface = null; }
   }
 
-  async function snapshotComposition(mode = 'export') {
+  async function snapshotComposition(mode = 'export', signal) {
     const frozen = freezeComposition(mode);
     if (!frozen) return null;
     try {
       const items = [];
       for (const { surface, ...metadata } of frozen.items) {
+        signal?.throwIfAborted();
         const blob = await canvasPngBlob(surface);
+        signal?.throwIfAborted();
         items.push({ ...metadata, blob });
         surface.width = surface.height = 1;
       }
@@ -524,10 +538,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function downloadBlob(blob, extension, title = compositionSettings.title) {
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
     link.download = `${ScionosCaptureUtils.sanitizeFilename(title, 'Scionos_Capture')}_${ScionosCaptureUtils.buildLocalTimestamp()}.${extension}`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+    const url = URL.createObjectURL(blob);
+    try {
+      link.href = url;
+      link.click();
+    } finally { setTimeout(() => URL.revokeObjectURL(url), 5000); }
   }
 
   async function saveProject() {
@@ -543,14 +559,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     finally { release(); }
   }
 
+  function updateSavingStatus() {
+    const status = byId('library-save-status');
+    status.hidden = !pendingLibrarySaves;
+    status.textContent = pendingLibrarySaves ? getI18nText('librarySaving') : '';
+  }
+
   function saveLibraryProject() {
     const release = reserveSnapshot();
     if (!release) return;
     const session = librarySession;
+    pendingLibrarySaves++;
+    updateSavingStatus();
     // Snapshot now, before joining the queue: later edits must not change a click's
     // contents. Attach rejection handling immediately even while a save is pending.
     const pendingSnapshot = snapshotComposition('library').then(snapshot => ({ snapshot }), error => ({ error }));
-    session.saves = session.saves.then(() => saveLibrarySnapshot(session, pendingSnapshot)).finally(release);
+    session.saves = session.saves.then(() => saveLibrarySnapshot(session, pendingSnapshot)).finally(() => {
+      release();
+      pendingLibrarySaves--;
+      updateSavingStatus();
+    });
   }
 
   async function saveLibrarySnapshot(session, pendingSnapshot) {
@@ -580,18 +608,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     compositionBusy = true;
     const prepared = [];
     try {
-      const decoded = await globalThis.ScionosCompositionUtils.decodeProject(file);
-      if (decoded.items.reduce((sum, item) => sum + item.width * item.height, 0) > MAX_DOCUMENT_PIXELS) throw new Error(compositionText('memoryLimit'));
+      const decoded = await globalThis.ScionosCompositionUtils.decodeProject(file, { maxPixels: MAX_DOCUMENT_PIXELS });
       for (const item of decoded.items) {
         const bitmap = await createImageBitmap(item.blob);
         const entry = makeSessionItem(bitmap, { blob: item.blob, title: item.title, url: item.url, timestamp: item.timestamp, scale: 1, textBlocks: [], textCoordinateSpace: 'bitmap' }, item);
         entry.operations = (item.annotations || []).map(annotation => ({ ...annotation }));
-        let rendered = createSurface(bitmap.width, bitmap.height);
-        rendered.getContext('2d').drawImage(bitmap, 0, 0);
-        for (const annotation of entry.operations) rendered = applyOperation(rendered, annotation);
-        entry.committedSurface = rendered;
-        updateItemThumbnail(entry);
         prepared.push(entry);
+        for (const annotation of entry.operations) {
+          if (annotation.kind === 'step') entry.currentStepNumber = Math.min(1_000_000, Math.max(entry.currentStepNumber, annotation.number + 1));
+          entry.committedSurface = applyOperation(entry.committedSurface, annotation);
+        }
+        if (entry.operations.length) updateItemThumbnail(entry);
       }
       if (hasPendingEdit()) throw new Error(compositionText('pending'));
       if (documentDirty && !window.confirm(compositionText('replace'))) { prepared.forEach(item => item.baseImage.close()); return; }
@@ -631,6 +658,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (Number.isFinite(margin)) byId('pdf-margin').value = margin;
     byId('pdf-fit').checked = settings.scale === undefined || settings.scale === 'fit';
     if (Number.isFinite(settings.scale)) byId('pdf-scale').value = settings.scale;
+    updatePdfFields();
     for (const name of ['header', 'footer']) {
       const band = settings[name];
       if (typeof band === 'boolean') byId(`pdf-${name}`).checked = band;
@@ -641,35 +669,54 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  function updatePdfFields() {
+    byId('pdf-scale').disabled = byId('pdf-fit').checked;
+    const ocr = byId('pdf-ocr');
+    ocr.disabled = byId('pdf-image-only').checked;
+    if (ocr.disabled) ocr.checked = false;
+    byId('pdf-ocr-lang').disabled = !ocr.checked;
+  }
+
   function updateExportFields() {
+    byId('pdf-ocr-label').textContent = getI18nText('pdfOcr');
+    byId('pdf-ocr-lang-label').textContent = getI18nText('pdfOcrLang');
+    updatePdfFields();
     const format = byId('export-format').value;
     byId('pdf-settings').hidden = format !== 'pdf';
+    byId('pdf-download').hidden = format !== 'pdf';
+    byId('pdf-download').textContent = getI18nText('pdfDownload');
+    const confirm = byId('export-confirm');
+    confirm.classList.toggle('primary', format !== 'pdf');
+    confirm.textContent = format === 'pdf' ? getI18nText('pdfPrintFallback') : compositionText('export');
     byId('export-quality-field').hidden = !['jpeg', 'webp'].includes(format);
   }
 
   function openExport(format) {
-    if (!allowDocumentAction()) return;
+    if (!allowDocumentAction()) return false;
     byId('export-format').value = format;
+    byId('pdf-ocr').checked = false;
+    byId('pdf-ocr-lang').value = ({ fr: 'fra', en: 'eng', es: 'spa', de: 'deu' })[ScionosI18n.language] || 'eng';
     byId('export-status').textContent = '';
     updateExportFields();
     byId('export-dialog').showModal();
+    return true;
   }
 
   let activeExport = null;
   function cancelCompositionExport() { activeExport?.abort(); }
-  async function runCompositionExport(format) {
+  async function runCompositionExport(format, directPdf = false) {
+    if (activeExport) return;
     const release = reserveSnapshot();
     if (!release) return;
     const request = new globalThis.AbortController();
-    activeExport?.abort();
     activeExport = request;
     const checkpoint = () => { request.signal.throwIfAborted(); };
-    const button = byId('export-confirm');
-    button.disabled = true;
+    const controls = ['export-confirm', 'pdf-download', 'export-format', 'pdf-settings', 'export-quality'].map(byId);
+    for (const control of controls) control.disabled = true;
     byId('export-status').textContent = compositionText('loading');
     traceExport('export-start', { format });
     try {
-      const snapshot = await snapshotComposition();
+      const snapshot = await snapshotComposition('export', request.signal);
       checkpoint();
       if (!snapshot) return;
       const exporter = globalThis.ScionosCompositionExport;
@@ -679,14 +726,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (dimensions.reduced && !window.confirm(compositionText('reduceBefore').replace('{from}', `${Math.ceil(layout.width)} × ${Math.ceil(layout.height)}`).replace('{to}', `${dimensions.width} × ${dimensions.height}`))) { byId('export-status').textContent = ''; return; }
       }
       if (format === 'pdf') {
-        await exporter.print(snapshot, { ...snapshot.exportSettings, signal: request.signal }, byId('print-area'), ScionosI18n.language);
+        const options = { ...snapshot.exportSettings, signal: request.signal };
+        if (directPdf) {
+          options.ocrLang = !options.imageOnly && byId('pdf-ocr').checked ? byId('pdf-ocr-lang').value : undefined;
+          options.onOcrProgress = (page, total) => {
+            if (activeExport === request && !request.signal.aborted) {
+              byId('export-status').textContent = getI18nText('pdfOcrProgress', { page, total });
+            }
+          };
+          options.onOcrEmpty = () => showToast(getI18nText('pdfOcrEmpty'));
+          const blob = await exporter.pdf(snapshot, options, ScionosI18n.language);
+          checkpoint();
+          downloadBlob(blob, 'pdf', snapshot.title);
+        } else {
+          await exporter.print(snapshot, options, byId('print-area'), ScionosI18n.language);
+          checkpoint();
+        }
       } else if (format === 'html' || format === 'markdown') {
-        const blob = format === 'html' ? await exporter.html(snapshot, ScionosI18n.language) : await exporter.markdown(snapshot);
+        const blob = format === 'html' ? await exporter.html(snapshot, ScionosI18n.language, request.signal) : await exporter.markdown(snapshot, request.signal);
         checkpoint();
         downloadBlob(blob, format === 'html' ? 'html' : 'zip', snapshot.title);
       } else {
         const quality = Math.max(10, Math.min(100, Number(byId('export-quality').value) || 90)) / 100;
-        const result = await exporter.image(snapshot, format, quality);
+        const result = await exporter.image(snapshot, format, quality, request.signal);
         checkpoint();
         downloadBlob(result.blob, format === 'jpeg' ? 'jpg' : format, snapshot.title);
         if (result.reduced) showToast(compositionText('reduced'));
@@ -695,13 +757,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       byId('export-dialog').close();
       traceExport('dialog-close', { format });
     } catch (error) {
-      if (error.name !== 'AbortError' && activeExport === request) {
-        byId('export-status').textContent = compositionText('failure') + operationErrorMessage(error);
-        showToast(compositionText('failure') + operationErrorMessage(error), true);
+      if (!request.signal.aborted && error.name !== 'AbortError' && activeExport === request) {
+        const message = compositionText('failure') + operationErrorMessage(error, directPdf);
+        byId('export-status').textContent = message;
+        showToast(message, true);
       }
     } finally {
       release();
-      if (activeExport === request) { activeExport = null; button.disabled = false; }
+      activeExport = null;
+      for (const control of controls) control.disabled = false;
     }
   }
 
@@ -827,6 +891,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (!captureRecord) emptyState.textContent = compositionText('empty');
     updateCompositionTexts();
+    updateExportFields();
     updateRecordMetadata();
     updateCaptureNotice();
     updateControlVisibility();
@@ -850,10 +915,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     ].filter(Boolean).join(' ');
   }
 
-  function operationErrorMessage(error) {
+  function operationErrorMessage(error, directPdf = false) {
+    if (error?.code === 'PROJECT_PIXEL_LIMIT') return compositionText('memoryLimit');
+    if (error.code === 'PDF_OCR') return getI18nText('pdfOcrError');
+    if (error.code === 'PDF_OCR_LIMIT') return getI18nText('pdfOcrLimitError');
+    if (error.code === 'PDF_GLYPH') return getI18nText('pdfGlyphError');
+    if (error.code === 'PDF_BAND') return getI18nText('pdfBandError');
     if (/(?:manifest|JSON|ZIP|project images|annotation.*(?:limit|points)).*(?:limit|exceed)|(?:limit|exceed).*(?:manifest|JSON|ZIP|annotation)/iu.test(error.message || '')) return getI18nText('projectResourceLimitError');
     if (/PDF.*(?:budget|limit)|page limit/iu.test(error.message || '')) return getI18nText('pdfResourceLimitError');
-    return error.message;
+    return directPdf ? getI18nText('pdfCreateError') : error.message;
   }
 
   function showToast(message, isError = false) {
@@ -1027,21 +1097,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     pushAnnotationHistory(annotationUndo);
   }
 
-  async function commitOperation(operation) {
+  function commitOperation(operation) {
     if (!meaningful(operation)) {
       cancelDraft();
-      return;
+      return false;
     }
     if (!['crop', 'censor'].includes(operation.kind)) operation.id = operation.id || crypto.randomUUID();
-    if (!allowOperations([...operations, operation])) { cancelDraft(); return; }
+    if (!allowOperations([...operations, operation])) { cancelDraft(); return false; }
     recordAnnotationHistory();
     selectedAnnotation = -1;
     operations.push(operation);
     draftOperation = null;
     geometryPanel.hidden = true;
     applyCommittedOperation(operation);
-    markDocumentDirty();
-
+    markPixelsDirty();
+    return true;
   }
 
   function updateHistoryButtons() {
@@ -1112,7 +1182,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function prepareKeyboardGeometry() {
-    if (!baseImage || !['crop', 'censor'].includes(currentTool) || censorShape.value === 'free') return;
+    if (!baseImage || !['crop', 'censor'].includes(currentTool) || (currentTool === 'censor' && censorShape.value === 'free')) return;
     const width = Math.max(20, Math.min(320, canvas.width * 0.45));
     const height = Math.max(20, Math.min(180, canvas.height * 0.35));
     const x = Math.max(0, (canvas.width - width) / 2);
@@ -1133,7 +1203,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function openTextInput(point) {
-    commitTextInput();
+    if (!commitTextInput()) return;
     pendingTextPoint = point;
     const rect = canvas.getBoundingClientRect();
     const left = (point.x / canvas.width) * rect.width;
@@ -1148,10 +1218,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function commitTextInput() {
-    if (textInputOverlay.hidden || !pendingTextPoint) return;
+    if (textInputOverlay.hidden || !pendingTextPoint) return true;
     const val = textInputOverlay.value.trim();
     if (val) {
-      commitOperation({
+      const accepted = commitOperation({
         kind: 'text',
         x: Math.round(pendingTextPoint.x),
         y: Math.round(pendingTextPoint.y),
@@ -1160,10 +1230,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         color: textColor.value,
         bgColor: textBgColor.value
       });
+      if (!accepted) { textInputOverlay.focus(); return false; }
     }
     textInputOverlay.hidden = true;
     textInputOverlay.value = '';
     pendingTextPoint = null;
+    return true;
   }
 
   function cancelTextInput() {
@@ -1173,9 +1245,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function setActiveTool(tool) {
-    if (currentTool === 'text' && tool !== 'text') {
-      commitTextInput();
-    }
+    if (currentTool === 'text' && tool !== 'text' && !commitTextInput()) return;
     currentTool = tool;
     toolButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tool === tool)));
     canvas.style.cursor = tool === 'select' ? 'default' : (tool === 'text' ? 'text' : 'crosshair');
@@ -1200,9 +1270,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     censorColorField.hidden = currentTool !== 'censor' || censorType.value !== 'color';
     censorSizeField.hidden = currentTool !== 'censor' || censorShape.value !== 'free';
 
-    if (currentTool !== 'text') {
-      commitTextInput();
-    }
   }
 
   async function loadCapture() {
@@ -1292,11 +1359,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function updateSelectedAnnotation(next) {
     if (selectedAnnotation < 0 || !next) return;
+    if (annotationDrag) finishAnnotationDrag(annotationDrag.pointerId);
     if (!allowOperations(operations.map((operation, index) => index === selectedAnnotation ? next : operation))) return;
     recordAnnotationHistory();
     operations[selectedAnnotation] = next;
     rebuildCommittedSurface();
-    markDocumentDirty();
+    markPixelsDirty();
   }
 
   canvas.addEventListener('pointerdown', event => {
@@ -1310,7 +1378,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!handle) selectedAnnotation = model.hitTest(choices, point, { context, tolerance: 5 / currentZoom });
       const selected = choices[selectedAnnotation];
       if (selected) {
-        annotationDrag = { pointerId: event.pointerId, itemId: activeItemId, index: selectedAnnotation, original: globalThis.structuredClone(selected), point, handle, moved: false };
+        annotationDrag = { pointerId: event.pointerId, itemId: activeItemId, index: selectedAnnotation, target: selected, original: globalThis.structuredClone(selected), point, handle, moved: false };
         canvas.setPointerCapture(event.pointerId);
       }
       renderCanvas();
@@ -1322,7 +1390,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     if (currentTool === 'step') {
-      commitOperation({
+      const accepted = commitOperation({
         kind: 'step',
         x: Math.round(point.x),
         y: Math.round(point.y),
@@ -1330,7 +1398,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         color: stepColor.value,
         radius: Number(stepSize.value)
       });
-      currentStepNumber++;
+      if (accepted) currentStepNumber++;
       updateStepBadge();
       return;
     }
@@ -1358,13 +1426,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   canvas.addEventListener('pointermove', event => {
     if (annotationDrag && currentTool === 'select') {
       if (event.pointerId !== annotationDrag.pointerId || annotationDrag.itemId !== activeItemId) return;
+      if (operations[annotationDrag.index] !== annotationDrag.target) {
+        finishAnnotationDrag(event.pointerId);
+        return;
+      }
       const point = getCanvasCoords(event);
       const deltaX = point.x - annotationDrag.point.x, deltaY = point.y - annotationDrag.point.y;
       const model = globalThis.ScionosAnnotationModel;
       const next = annotationDrag.handle ? model.resize(annotationDrag.original, annotationDrag.handle, point, { context }) : model.move(annotationDrag.original, deltaX, deltaY);
       if (!allowOperations(operations.map((operation, index) => index === annotationDrag.index ? next : operation))) return;
       if (!annotationDrag.moved && Math.hypot(deltaX, deltaY) > 0.5) { recordAnnotationHistory(); annotationDrag.moved = true; }
-      if (annotationDrag.moved) { operations[annotationDrag.index] = next; rebuildCommittedSurface(); markDocumentDirty(); }
+      if (annotationDrag.moved) {
+        annotationDrag.target = next;
+        operations[annotationDrag.index] = next;
+        rebuildCommittedSurface();
+        markPixelsDirty();
+      }
       return;
     }
     if (!draftOperation || event.pointerId !== activePointerId) return;
@@ -1379,7 +1456,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     scheduleRender();
   });
 
-  canvas.addEventListener('pointerup', async event => {
+  canvas.addEventListener('pointerup', event => {
     if (annotationDrag && currentTool === 'select') {
       finishAnnotationDrag(event.pointerId);
       return;
@@ -1392,7 +1469,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     activePointerId = null;
     if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     if (operation.kind === 'crop' || (operation.kind === 'censor' && operation.shape !== 'free')) showGeometry(operation);
-    else await commitOperation(operation);
+    else commitOperation(operation);
   });
   canvas.addEventListener('pointercancel', event => {
     if (event.pointerId === activePointerId) cancelDraft();
@@ -1420,7 +1497,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
     }
-    if (!['crop', 'censor'].includes(currentTool) || censorShape.value === 'free') return;
+    if (!['crop', 'censor'].includes(currentTool) || (currentTool === 'censor' && censorShape.value === 'free')) return;
     if (!draftOperation) prepareKeyboardGeometry();
     if (!draftOperation) return;
     const step = event.ctrlKey ? 10 : 1;
@@ -1476,7 +1553,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     cancelDraft();
     rebuildCommittedSurface();
     updateStepBadge();
-    markDocumentDirty();
+    markPixelsDirty();
   }
   undoButton.addEventListener('click', () => restoreAnnotationHistory(annotationUndo, annotationRedo));
   redoButton.addEventListener('click', () => restoreAnnotationHistory(annotationRedo, annotationUndo));
@@ -1596,16 +1673,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   byId('annotation-delete').addEventListener('click', () => {
     if (selectedAnnotation < 0) return;
+    if (annotationDrag) finishAnnotationDrag(annotationDrag.pointerId);
     recordAnnotationHistory(); operations.splice(selectedAnnotation, 1); selectedAnnotation = -1;
-    rebuildCommittedSurface(); markDocumentDirty();
+    rebuildCommittedSurface(); markPixelsDirty();
   });
   byId('annotation-duplicate').addEventListener('click', () => {
     if (selectedAnnotation < 0) return;
+    if (annotationDrag) finishAnnotationDrag(annotationDrag.pointerId);
     const copy = globalThis.ScionosAnnotationModel.move(operations[selectedAnnotation], 10, 10);
     copy.id = crypto.randomUUID();
     if (!allowOperations([...operations, copy])) return;
     recordAnnotationHistory(); operations.push(copy); selectedAnnotation = operations.length - 1;
-    rebuildCommittedSurface(); markDocumentDirty();
+    rebuildCommittedSurface(); markPixelsDirty();
   });
   for (const property of ['color', 'width', 'text']) byId(`annotation-${property}`).addEventListener('change', event => {
     const operation = operations[selectedAnnotation];
@@ -1641,7 +1720,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       rememberComposition();
       compositionSettings[key] = value;
       markDocumentDirty();
-      refreshComposition();
+      scheduleCompositionRefresh();
     });
   }
   for (const key of ['title', 'caption']) {
@@ -1655,7 +1734,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       rememberComposition();
       item[key] = value;
       markDocumentDirty();
-      refreshComposition();
+      scheduleCompositionRefresh();
     });
   }
   function moveCompositionItem(delta) {
@@ -1684,7 +1763,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     markDocumentDirty();
   });
   downloadButton.addEventListener('click', () => openExport('png'));
-  htmlButton.addEventListener('click', () => { void runCompositionExport('html'); });
+  htmlButton.addEventListener('click', () => {
+    if (!activeExport && openExport('html')) void runCompositionExport('html');
+  });
   printButton.addEventListener('click', () => openExport('pdf'));
   copyButton.addEventListener('click', async () => {
     const release = reserveSnapshot();
@@ -1705,15 +1786,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       restorePdfSettings(admittedExportSettings); return;
     }
     admittedExportSettings = candidate;
-    byId('pdf-scale').disabled = byId('pdf-fit').checked;
+    updatePdfFields();
     markDocumentDirty();
   }
   byId('source-policy').addEventListener('change', acceptExportSettings);
   byId('export-format').addEventListener('change', updateExportFields);
+  byId('pdf-download').addEventListener('click', () => { void runCompositionExport('pdf', true); });
   byId('export-confirm').addEventListener('click', () => { void runCompositionExport(byId('export-format').value); });
   byId('export-cancel').addEventListener('click', () => { cancelCompositionExport(); byId('export-dialog').close(); });
   byId('export-dialog').addEventListener('cancel', cancelCompositionExport);
-  byId('pdf-settings').addEventListener('change', acceptExportSettings);
+  byId('pdf-settings').addEventListener('change', event => {
+    if (event.target.id !== 'pdf-ocr' && event.target.id !== 'pdf-ocr-lang') acceptExportSettings();
+    else updatePdfFields();
+  });
   document.addEventListener('keydown', event => {
     const active = document.activeElement;
     const typing = active && (/^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName) || active.isContentEditable);
@@ -1728,7 +1813,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       redoButton.click();
       return;
     }
-    if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const shortcuts = {
       v: 'select',
       d: 'draw',
@@ -1763,12 +1848,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     languageMenu.update();
   });
   window.addEventListener('beforeunload', event => {
-    if (documentDirty || hasPendingEdit()) {
+    if (pendingLibrarySaves || documentDirty || hasPendingEdit()) {
       event.preventDefault();
       event.returnValue = '';
     }
   });
   window.addEventListener('pagehide', () => {
+    cancelCompositionExport();
     compositionItems.forEach(item => item.baseImage.close?.());
   });
 });

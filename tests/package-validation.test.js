@@ -9,6 +9,13 @@ test('manifest, locale catalogs, icons and referenced files are valid', async ()
   assert.ok(result.files > 10);
 });
 
+test('OCR enables only WASM compilation on extension pages and keeps workers local', () => {
+  const manifest = require('../manifest.json');
+  assert.deepEqual(manifest.content_security_policy, { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" });
+  assert.equal(manifest.host_permissions, undefined);
+  assert.equal(manifest.web_accessible_resources, undefined);
+});
+
 test('manifest policy allows only the current permission set and local CSP', async () => {
   const { validateManifestPolicy } = await import('../scripts/validate-package.mjs');
   const manifest = require('../manifest.json');

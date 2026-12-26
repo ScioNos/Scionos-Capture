@@ -55,6 +55,11 @@ test('library searches, renames, duplicates, exports, and removes real projects'
     await expect(page.locator('#project-list .card')).toHaveCount(2);
     const copy = page.locator('#project-list .card').filter({ hasText: 'copie' });
     await expect(copy).toHaveCount(1);
+    expect(await page.evaluate(async () => {
+      const entry = (await CaptureStore.listLibraryProjects()).find(item => item.title === 'Nouvel Alpha — copie');
+      const project = await CaptureStore.getLibraryProject(entry.id);
+      return (await globalThis.ScionosCompositionUtils.decodeProject(project.blob)).title;
+    })).toBe('Nouvel Alpha — copie');
     const download = page.waitForEvent('download');
     await copy.getByRole('button', { name: /exporter/i }).click();
     expect((await download).suggestedFilename()).toContain('.scionos');
@@ -89,6 +94,90 @@ test('library preferences, expiration choice and confirmed clear work', async ()
     await page.locator('#delete-all').click();
     await expect(page.locator('#library-empty')).toBeVisible();
   } finally { await page.close(); }
+});
+
+test('deux onglets préservent la saisie du quota et la désactivation de l’expiration', async () => {
+  const first = await context.newPage();
+  const second = await context.newPage();
+  try {
+    await first.goto(origin + '/library.html');
+    await expect(first.locator('#storage-estimate')).not.toBeEmpty();
+    await expect(first.locator('#library-status')).toBeEmpty();
+    await first.locator('#retention-days').selectOption('7');
+    await first.locator('#save-preferences').click();
+    await expect(first.locator('#save-preferences')).toBeEnabled();
+    await second.goto(origin + '/library.html');
+    await expect(second.locator('#retention-days')).toHaveValue('7');
+    await second.locator('#budget-mib').fill('192');
+    await first.locator('#retention-days').selectOption('0');
+    await first.locator('#save-preferences').click();
+    await expect(second.locator('#retention-days')).toHaveValue('0');
+    await expect(second.locator('#budget-mib')).toHaveValue('192');
+    await second.locator('#save-preferences').click();
+    await expect(first.locator('#budget-mib')).toHaveValue('192');
+    expect(await first.evaluate(() => CaptureStore.getLibrarySettings())).toEqual({ quotaBytes: 192 * 1024 * 1024, retentionDays: null });
+
+    // Écriture sans notification : l’onglet du quota conserve réellement une valeur périmée.
+    await first.locator('#retention-days').selectOption('7');
+    await first.locator('#save-preferences').click();
+    await expect(first.locator('#save-preferences')).toBeEnabled();
+    await expect(second.locator('#retention-days')).toHaveValue('7');
+    await first.evaluate(() => CaptureStore.setLibrarySettings({ quotaBytes: 192 * 1024 * 1024, retentionDays: null }));
+    await second.locator('#budget-mib').fill('160');
+    await expect(second.locator('#retention-days')).toHaveValue('7');
+    await second.locator('#save-preferences').click();
+    await expect(second.locator('#save-preferences')).toBeEnabled();
+    await expect(second.locator('#retention-days')).toHaveValue('0');
+    expect(await first.evaluate(() => CaptureStore.getLibrarySettings())).toEqual({ quotaBytes: 160 * 1024 * 1024, retentionDays: null });
+
+    // En cas de désaccord sur un même champ, garder la saisie mais demander confirmation.
+    await expect(first.locator('#budget-mib')).toHaveValue('160');
+    await expect(first.locator('#retention-days')).toHaveValue('0');
+    await second.locator('#retention-days').selectOption('30');
+    await first.locator('#retention-days').selectOption('90');
+    await first.locator('#budget-mib').fill('224');
+    await first.locator('#save-preferences').click();
+    await expect(second.locator('#budget-mib')).toHaveValue('224');
+    await expect(second.locator('#retention-days')).toHaveValue('30');
+    await second.locator('#save-preferences').click();
+    await expect(second.locator('#library-status')).toContainText(/autre onglet/i);
+    await expect(second.locator('#retention-days')).toHaveValue('30');
+    expect(await first.evaluate(async () => (await CaptureStore.getLibrarySettings()).retentionDays)).toBe(90);
+    await second.locator('#save-preferences').click();
+    await expect(first.locator('#retention-days')).toHaveValue('30');
+  } finally { await first.close(); await second.close(); }
+});
+
+test('une suppression globale pendant la réécriture du ZIP empêche toute copie', async () => {
+  const first = await context.newPage();
+  const second = await context.newPage();
+  try {
+    await first.goto(origin + '/library.html');
+    await expect(first.locator('#storage-estimate')).not.toBeEmpty();
+    await seed(first, 'duplication', 'Original', 'https://example.org/');
+    await first.reload();
+    await second.goto(origin + '/library.html');
+    await expect(second.locator('#project-list h2')).toHaveText('Original');
+    await first.evaluate(() => {
+      const utils = globalThis.ScionosCompositionUtils;
+      const gate = Promise.withResolvers();
+      globalThis.ScionosCompositionUtils = { ...utils, async rewriteProjectMetadata(...args) {
+        globalThis.resumeRewrite = gate.resolve;
+        await gate.promise;
+        return utils.rewriteProjectMetadata(...args);
+      } };
+    });
+    await first.getByRole('button', { name: 'Dupliquer' }).click();
+    await first.waitForFunction(() => typeof globalThis.resumeRewrite === 'function');
+    second.once('dialog', dialog => dialog.accept());
+    await second.locator('#delete-all').click();
+    await expect(second.locator('#library-empty')).toBeVisible();
+    await first.evaluate(() => globalThis.resumeRewrite());
+    await expect(first.locator('#library-status')).toHaveAttribute('role', 'alert');
+    await expect(first.locator('#library-status')).toContainText(/modifié ou supprimé/i);
+    await expect(first.locator('#library-empty')).toBeVisible();
+    expect(await second.evaluate(() => CaptureStore.listLibraryProjects())).toEqual([]);
+  } finally { await first.close(); await second.close(); }
 });
 
 test('library stays accessible on a narrow screen', async () => {

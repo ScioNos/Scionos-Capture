@@ -1,4 +1,7 @@
 {
+  "librarySaving": {
+    "message": "Speichern in der Bibliothek…"
+  },
   "appName": {
     "message": "Scionos Capture"
   },
@@ -404,7 +407,7 @@
   "helpComposeHeader": { "message": "Komposition anordnen" },
   "helpComposeText": { "message": "Fügen Sie Bilder hinzu oder entfernen Sie sie, ändern Sie ihre Reihenfolge und ordnen Sie sie vertikal oder horizontal an. Passen Sie Hintergrund und Abstand an und ergänzen Sie einen Titel, Bildunterschriften oder nummerierte Schritte." },
   "helpExportHeader": { "message": "Dokument exportieren" },
-  "helpExportText": { "message": "Exportieren Sie als PNG, JPEG, WebP, HTML, PDF oder Markdown mit Bildern. JPEG und WebP bieten einstellbare Qualität; PDF-Optionen steuern das Layout. Im Bereich Dokument wählen Sie sanitized (Standard: ohne URL-Abfrage und Fragment), none (ohne Quellen) oder full (Quellen behalten), für Projekte und Exporte. HTTP(S)-Zugangsdaten werden immer entfernt. Bibliotheksexporte verwenden immer sanitized, auch für ältere Projekte." },
+  "helpExportText": { "message": "Exportieren Sie als PNG, JPEG, WebP, HTML, PDF oder Markdown mit Bildern. JPEG und WebP bieten einstellbare Qualität; PDF-Optionen steuern das Layout. Im Bereich Dokument wählen Sie sanitized (Standard: ohne URL-Abfrage und Fragment), none (ohne Quellen) oder full (Quellen behalten), für Projekte und Exporte. HTTP(S)-Zugangsdaten werden immer entfernt. Bibliotheksexporte verwenden immer sanitized, auch für ältere Projekte. Um Text in Bildern suchen zu können, deaktivieren Sie „PDF nur als Bild“ und aktivieren Sie „Lokale Texterkennung (OCR)“. Wählen Sie die Textsprache (Französisch, Englisch, Deutsch oder Spanisch) und klicken Sie auf „PDF herunterladen“. Beim Drucken wird keine OCR ausgeführt. OCR ist bei jedem Öffnen des Dialogs deaktiviert und verarbeitet nur die nach Zuschnitt und Maskierung sichtbaren Pixel auf Ihrem Gerät. Der erkannte Text wird nicht im Projekt gespeichert." },
   "helpSaveHeader": { "message": "Arbeit aufbewahren" },
   "helpSaveText": { "message": "Speichern Sie eine .scionos-v2-Datei; Projekte v1 und v2 bleiben lesbar, mit zusammengeführten v1-Annotationen. Beim Speichern entfernte Quellen lassen sich durch einen späteren Moduswechsel nicht wiederherstellen. Rückgängig/Wiederholen beginnt neu; ungeprüfter Text wird für die PDF-Suche nicht wiederhergestellt. Angezeigt wird die tatsächlich geladene Version." },
   "helpTitle": {
@@ -503,6 +506,17 @@
   "captureCancelledError": {
     "message": "Aufnahme abgebrochen."
   },
+  "pdfDownload": { "message": "PDF herunterladen" },
+  "pdfPrintFallback": { "message": "Drucken (ohne OCR)" },
+  "pdfOcr": { "message": "Lokale Texterkennung (OCR)" },
+  "pdfOcrLang": { "message": "Textsprache" },
+  "pdfOcrProgress": { "message": "OCR: Seite {page} von {total}…" },
+  "pdfOcrError": { "message": "Texterkennung fehlgeschlagen. Versuchen Sie es ohne OCR erneut." },
+  "pdfOcrEmpty": { "message": "In den Bildern wurde kein Text erkannt. PDF ohne OCR-Textebene erstellt. Prüfen Sie die Textsprache." },
+  "pdfOcrLimitError": { "message": "OCR-Limit überschritten. Verkleinern Sie die Zusammenstellung oder deaktivieren Sie OCR." },
+  "pdfCreateError": { "message": "PDF konnte nicht erstellt werden. Versuchen Sie es erneut oder drucken Sie ohne OCR." },
+  "pdfGlyphError": { "message": "Einige Zeichen werden nicht unterstützt. Wählen Sie „PDF nur als Bild“ oder drucken Sie das Dokument." },
+  "pdfBandError": { "message": "Der Text passt nicht in die Kopf- oder Fußzeile. Kürzen Sie ihn, wählen Sie „PDF nur als Bild“ oder drucken Sie das Dokument." },
   "pdfResourceLimitError": {
     "message": "Das PDF überschreitet die Ressourcengrenzen. Verkleinern Sie die Zusammenstellung, die Bilder oder den Text und versuchen Sie es erneut."
   },

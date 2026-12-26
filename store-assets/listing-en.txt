@@ -1,6 +1,6 @@
 Capture web pages, annotate images and prepare documents locally with Scionos Capture. No account is required. Screenshots are processed on your device without sending them to a processing server.
 
-Version 1.5.4 checks that the tab and page stay the same during capture. Press Escape to cancel an export in progress.
+New in version 1.6.0: download PDFs directly, with or without local text recognition. Press Escape to cancel processing. Version 1.6.0 requires Chrome 145 or later.
 
 FIVE CAPTURE MODES
 Choose the visible area, a selection, a scrolling region, the whole page or an element. Adjust the bounds before confirming a selection. A cancellable delay lets you prepare a menu or a temporary page state. Browser internal pages and extension stores are protected and cannot be captured.
@@ -12,7 +12,11 @@ RESUME YOUR WORK
 Save a portable .scionos project to reopen later. Supported annotations remain editable; masks and crops become permanent when saved. The local library lets you search, rename, duplicate and delete projects. Its quota and retention period are adjustable, including a no-expiration option.
 
 EXPORT AND SHARE
-Save a PNG, JPEG or WebP image, an HTML report or a Markdown ZIP archive. To create a PDF, choose the margins, orientation and page numbering, then use the browser’s print dialog. Titles and captions can remain searchable. Image-only PDF turns those into pixels too. Captured page text stays in the image, with no separate text layer or optical character recognition (OCR).
+Save a PNG, JPEG or WebP image, an HTML report or a Markdown ZIP archive. Choose paper size, margins and page numbering, then select Download PDF or Print (without OCR).
+
+In standard mode, titles, captions, headers and footers can remain searchable. To search text in images too, turn on OCR for this export and choose French, English, German or Spanish. OCR is off by default. It runs on your device after cropping and masking. Recognized text goes into the PDF, not the project. Image-only PDF turns off OCR and produces a PDF without a text layer or active links.
+
+OCR can be slow and make mistakes, especially on noisy images. Selection and copying vary by PDF reader.
 
 PRIVACY AND LIMITATIONS
 Choose a source policy: sanitized removes URL queries and fragments; none removes sources and links; full keeps URLs without embedded credentials. Library exports use sanitized. URL paths, images, titles and captions may still contain sensitive information: review the result before sharing. Blur is a visual effect and does not replace a solid mask.

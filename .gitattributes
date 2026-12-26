@@ -3,3 +3,5 @@
 *.zip binary
 # Qualification evidence is hashed as captured, including original line endings.
 qualification/** -text
+# Pinned third-party bytes must survive Git checkout without normalization.
+vendor/** -text

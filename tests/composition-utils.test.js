@@ -456,17 +456,53 @@ test('metadata rewrite rejects corrupt ZIP, manifests, PNGs, annotations and uns
   await assert.rejects(rewriteProjectMetadata(badStream, {title:'x'}));
   await assert.rejects(rewriteProjectMetadata(new Blob([encodeZip([{name:'manifest.json',data:enc.encode('{broken')}])]), {}), /manifest/);
 });
-test('metadata rewrite inflates each PNG exactly once through a standalone VM codec', async () => {
-  const doc = project(); doc.items.push({...doc.items[0], id:'capture-2'});
-  doc.exportSettings.sourcePolicy = 'full'; doc.items[0].url += '?secret=1#part';
-  const archive = await encodeProject(doc);
+function countingCodec() {
   let inflations = 0;
   const context = {TextEncoder, TextDecoder, Uint32Array, Uint8Array, Blob, URL, DecompressionStream:class extends DecompressionStream {
     constructor(format) { super(format); inflations++; }
   }};
   vm.runInNewContext(fs.readFileSync(require.resolve('../composition-utils.js'), 'utf8'), context);
-  const rewritten = await context.ScionosCompositionUtils.rewriteProjectMetadata(archive, {title:'Once', sourcePolicy:undefined});
-  assert.equal(inflations, doc.items.length);
+  return { codec: context.ScionosCompositionUtils, inflations: () => inflations };
+}
+test('le budget cumule les pixels IHDR avant toute décompression et accepte le seuil exact', async () => {
+  const doc = project();
+  doc.items.push({ id: 'capture-2', blob: png({ width: 3, height: 2 }) });
+  const archive = await encodeProject(doc);
+  const { codec, inflations } = countingCodec();
+  const limit = { code: 'PROJECT_PIXEL_LIMIT' };
+  await assert.rejects(codec.decodeProject(archive, { maxPixels: 0 }), limit);
+  for (const maxPixels of [-1, NaN, 1.5, '10']) {
+    await assert.rejects(codec.decodeProject(archive, { maxPixels }), /Invalid project pixel budget/);
+  }
+  await assert.rejects(codec.decodeProject(archive, { maxPixels: 9 }), limit);
+  const understated = await rewriteProject(archive, manifest => { manifest.items[1].width = 1; });
+  await assert.rejects(codec.decodeProject(understated, { maxPixels: 9 }), limit);
+  await assert.rejects(codec.decodeProject(understated, { maxPixels: 10 }), /dimensions mismatch/);
+  assert.equal(inflations(), 0);
+  assert.equal((await codec.decodeProject(archive, { maxPixels: 10 })).items.length, 2);
+  assert.equal(inflations(), 2);
+  assert.equal((await codec.decodeProject(archive)).items.length, 2);
+  assert.equal(inflations(), 4);
+});
+test('le budget vérifie les CRC IHDR puis valide les scanlines des images admises', async () => {
+  const archive = await encodeProject(project());
+  const { codec, inflations } = countingCodec();
+  const badHeader = await rewriteProject(archive, (_, entries) => { entries[1].data[29] ^= 1; });
+  await assert.rejects(codec.decodeProject(badHeader, { maxPixels: 3 }), /CRC/);
+  assert.equal(inflations(), 0);
+  const raw = new Uint8Array(18); raw[0] = 5;
+  const bytes = new Uint8Array(await png({ raw }).arrayBuffer());
+  const badRows = await rewriteProject(archive, (_, entries) => { entries[1].data = bytes; });
+  await assert.rejects(codec.decodeProject(badRows, { maxPixels: 4 }), /filter/);
+  assert.equal(inflations(), 1);
+});
+test('metadata rewrite inflates each PNG exactly once through a standalone VM codec', async () => {
+  const doc = project(); doc.items.push({...doc.items[0], id:'capture-2'});
+  doc.exportSettings.sourcePolicy = 'full'; doc.items[0].url += '?secret=1#part';
+  const archive = await encodeProject(doc);
+  const { codec, inflations } = countingCodec();
+  const rewritten = await codec.rewriteProjectMetadata(archive, {title:'Once', sourcePolicy:undefined});
+  assert.equal(inflations(), doc.items.length);
   const original = await archiveContents(archive), updated = await archiveContents(rewritten);
   assert.equal(updated.manifest.title, 'Once'); assert.equal(updated.manifest.settings.title, 'Once');
   assert.equal(updated.manifest.items[0].url, 'https://example.com/page');

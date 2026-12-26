@@ -1,6 +1,6 @@
 Capturez une page web, annotez vos images et préparez vos documents localement avec Scionos Capture. Aucun compte n’est nécessaire. Les captures sont traitées sur votre appareil, sans envoi à un serveur de traitement.
 
-La version 1.5.4 vérifie que l’onglet et la page restent les mêmes pendant la capture. Vous pouvez annuler un export en cours avec Échap.
+Nouveau dans la version 1.6.0 : téléchargez directement vos PDF, avec ou sans reconnaissance locale de texte. Vous pouvez interrompre le traitement avec Échap. La version 1.6.0 nécessite Chrome 145 ou une version ultérieure.
 
 CINQ MODES DE CAPTURE
 Choisissez la zone visible, une sélection, une zone défilante, la page entière ou un élément. Ajustez les limites avant de confirmer une sélection. Un délai annulable permet de préparer un menu ou un état temporaire de la page. Les pages internes du navigateur et les boutiques d’extensions sont protégées et ne sont pas capturables.
@@ -12,7 +12,11 @@ REPRENDRE VOTRE TRAVAIL
 Enregistrez un projet portable .scionos pour le rouvrir plus tard. Les annotations prises en charge restent modifiables ; les masques et les recadrages deviennent définitifs à l’enregistrement. La bibliothèque locale permet de rechercher, renommer, dupliquer et supprimer vos projets. Son quota et sa durée de conservation sont réglables, avec une option sans expiration.
 
 EXPORTER ET PARTAGER
-Enregistrez une image PNG, JPEG ou WebP, un rapport HTML ou une archive Markdown/ZIP. Pour créer un PDF, choisissez les marges, l’orientation et la pagination, puis utilisez l’impression du navigateur. Les titres et légendes peuvent rester recherchables. Le mode « PDF image uniquement » les convertit aussi en pixels. Le texte des pages capturées reste dans l’image, sans couche de texte ni reconnaissance de caractères (OCR).
+Enregistrez une image PNG, JPEG ou WebP, un rapport HTML ou une archive Markdown/ZIP. Réglez le papier, les marges et la pagination, puis choisissez Télécharger le PDF ou Imprimer (sans OCR).
+
+En mode standard, les titres, légendes et bandes de page peuvent rester recherchables. Pour rechercher aussi du texte dans les images, activez l’OCR pour cet export et choisissez une langue : français, anglais, allemand ou espagnol. La reconnaissance est désactivée par défaut et s’effectue sur l’appareil après rognage et masquage. Le texte reconnu est intégré au PDF, pas au projet. Le mode PDF image uniquement désactive l’OCR et crée un PDF sans couche de texte ni liens actifs.
+
+L’OCR peut être lent et produire des erreurs, surtout sur les images bruitées. La sélection et la copie varient selon le lecteur PDF.
 
 CONFIDENTIALITÉ ET LIMITES
 Choisissez une politique de sources : sanitized retire les paramètres et fragments d’URL ; none retire les sources et liens ; full conserve les URL sans identifiants intégrés. Les exports de bibliothèque utilisent sanitized. Les chemins d’URL, images, titres et légendes peuvent encore contenir des informations sensibles : vérifiez le résultat avant de le partager. Le flou reste un effet visuel et ne remplace pas un masque solide.

@@ -38,4 +38,33 @@ Desktop.ini
 
 # Local internal roadmaps and planning
 ROADMAP*.md
+# The 2026-12-24 exception for /ROADMAP.md is deferred: this snapshot links
+# to private planning files and predates PDF/OCR qualification.
 
+# Internal 1.6.0 studies and previous local drafts
+/ADDENDUM_PADDLEOCR_LOCAL_1.6.0.md
+/ARBITRAGE_PDF_D1_1.6.0.md
+/COMPOSANTS_1.6.0.md
+/DECISIONS_1.6.0.md
+/FAISABILITE_1.6.0.md
+/PLAN_1.6.0.md
+/RAPPORT_PHASE_*_1.6.0.md
+/RAPPORT_PROTOTYPE_*_1.6.0.md
+/RAPPORT_AUDIT_1.5.1_2026-11-17.md
+/BROUILLON_STORE_1.5.0.md
+/prototypes/
+/qualification/1.6.0/
+/distaudit-1.5.4cache/
+/distconsolidation-1.5.3initial-status.txt
+
+# Local bench scripts depend on private corpora or write qualification evidence.
+/scripts/ocr-confidence-sim.mjs
+/scripts/ocr-csp-probe.mjs
+/scripts/ocr-direct-ab.mjs
+/scripts/ocr-direct-performance.mjs
+/scripts/ocr-ink-analysis.mjs
+/scripts/ocr-layout-score.mjs
+/scripts/ocr-noise-analysis.mjs
+/scripts/ocr-pdf-corpus.mjs
+/scripts/ocr-reader-mupdf.py
+/scripts/pdf-direct-performance.mjs

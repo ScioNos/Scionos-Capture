@@ -36,7 +36,8 @@
     const bytes = blocks.reduce((total, block) => total + block.text.length * 2 + (block.url || '').length * 2 + 64, 0);
     return bytes <= limits.textBlocksBytes ? blocks : [];
   }
-  async function prepare(snapshot) {
+  async function prepare(snapshot, check = () => {}) {
+    check();
     const { utils } = dependencies();
     const maxDimension = utils.LIMITS && utils.LIMITS.imageDimension || 16384;
     const maxPixels = utils.LIMITS && utils.LIMITS.imagePixels || 16000000;
@@ -62,7 +63,10 @@
     if (items.reduce((sum, item) => sum + item.blob.size, 0) > TOTAL_LIMIT) throw new Error('Composition image data exceeds 128 MiB.');
     for (const item of items) {
       if (!item.blob.size || item.blob.size > IMAGE_LIMIT || (item.blob.type && item.blob.type !== 'image/png')) throw new Error('Each composition image must be a PNG of at most 48 MiB.');
-      const cleaned = await utils.cleanPng(new Uint8Array(await item.blob.arrayBuffer()));
+      const bytes = await item.blob.arrayBuffer();
+      check();
+      const cleaned = await utils.cleanPng(new Uint8Array(bytes));
+      check();
       if (cleaned.width !== item.width || cleaned.height !== item.height) throw new Error('PNG dimensions do not match the composition snapshot.');
     }
     trace('prepare-end');
@@ -105,7 +109,8 @@
     }
     return runs;
   }
-  async function renderPrepared(prepared, rect, scale = 1, opaque = false) {
+  async function renderPrepared(prepared, rect, scale = 1, opaque = false, check = () => {}, open = openImage) {
+    check();
     if (!rect || ![rect.x, rect.y, rect.width, rect.height, scale].every(finite) || rect.x < 0 || rect.y < 0 || rect.width <= 0 || rect.height <= 0 || scale <= 0 ||
         rect.x + rect.width > prepared.layout.width + 0.00001 || rect.y + rect.height > prepared.layout.height + 0.00001) throw new Error('Invalid composition render rectangle or scale.');
     const { capture } = dependencies();
@@ -127,9 +132,11 @@
       for (let index = 0; index < prepared.layout.items.length; index++) {
         const geometry = prepared.layout.items[index];
         if (!intersects(rect, { x: geometry.imageX, y: geometry.imageY, width: geometry.imageWidth, height: geometry.imageHeight })) continue;
-        const decoded = await openImage(prepared.items[index]);
-        try { context.drawImage(decoded.image, geometry.imageX, geometry.imageY, geometry.imageWidth, geometry.imageHeight); }
-        finally { decoded.close(); }
+        const decoded = await open(prepared.items[index]);
+        try {
+          check();
+          context.drawImage(decoded.image, geometry.imageX, geometry.imageY, geometry.imageWidth, geometry.imageHeight);
+        } finally { decoded.close(); }
       }
       context.fillStyle = '#111827';
       context.textBaseline = 'top';
@@ -146,17 +153,22 @@
     }
   }
   async function render(snapshot, rect, scale = 1) { return renderPrepared(await prepare(snapshot), rect, scale); }
-  async function image(snapshot, format = 'png', quality = 0.9) {
+  async function image(snapshot, format = 'png', quality = 0.9, signal) {
+    const check = () => signal?.throwIfAborted();
     format = String(format).toLowerCase();
     if (format === 'jpg') format = 'jpeg';
     if (!['png', 'jpeg', 'webp'].includes(format)) throw new Error('Supported image formats are PNG, JPEG and WebP.');
     if (!finite(quality) || quality < 0 || quality > 1) throw new Error('Image quality must be between 0 and 1.');
-    const prepared = await prepare(snapshot);
+    const prepared = await prepare(snapshot, check);
     const rect = { x: 0, y: 0, width: prepared.layout.width, height: prepared.layout.height };
     const dimensions = dependencies().capture.computeOutputDimensions(rect.width, rect.height, 1);
-    const canvas = await renderPrepared(prepared, rect, 1, format === 'jpeg');
-    try { return { blob: await canvasBlob(canvas, `image/${format}`, quality), width: canvas.width, height: canvas.height, reduced: dimensions.reduced }; }
-    finally { canvas.width = 1; canvas.height = 1; }
+    const canvas = await renderPrepared(prepared, rect, 1, format === 'jpeg', check);
+    try {
+      check();
+      const blob = await canvasBlob(canvas, `image/${format}`, quality);
+      check();
+      return { blob, width: canvas.width, height: canvas.height, reduced: dimensions.reduced };
+    } finally { canvas.width = 1; canvas.height = 1; }
   }
   function lineMarkup(layout) {
     return textRuns(layout).map(run => `<div class="composition-text" style="left:${run.x}px;top:${run.y}px;width:${run.width}px;height:${run.height}px;font-size:${run.fontSize}px;line-height:${run.height}px;font-weight:${run.weight}">${esc(run.text)}</div>`).join('');
@@ -169,15 +181,19 @@
       reader.readAsDataURL(blob);
     });
   }
-  async function html(snapshot, lang = 'fr') {
-    const prepared = await prepare(snapshot);
+  async function html(snapshot, lang = 'fr', signal) {
+    const check = () => signal?.throwIfAborted();
+    const prepared = await prepare(snapshot, check);
+    check();
     const { layout } = prepared;
     if (prepared.items.reduce((sum, item) => sum + Math.ceil(item.blob.size / 3) * 4 + 64, 0) > HTML_LIMIT) throw new Error('The HTML export exceeds 64 MiB.');
     const images = [];
     for (let index = 0; index < prepared.items.length; index++) {
       const item = prepared.items[index];
       const geometry = layout.items[index];
-      const tag = `<img alt="${esc(geometry.heading || item.title)}" src="${esc(await blobDataUrl(item.blob))}" style="left:${geometry.imageX}px;top:${geometry.imageY}px;width:${geometry.imageWidth}px;height:${geometry.imageHeight}px">`;
+      const src = await blobDataUrl(item.blob);
+      check();
+      const tag = `<img alt="${esc(geometry.heading || item.title)}" src="${esc(src)}" style="left:${geometry.imageX}px;top:${geometry.imageY}px;width:${geometry.imageWidth}px;height:${geometry.imageHeight}px">`;
       images.push(item.url ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${tag}</a>` : tag);
     }
     const language = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/iu.test(lang || '') ? lang : 'fr';
@@ -186,8 +202,10 @@
     if (blob.size > HTML_LIMIT) throw new Error('The HTML export exceeds 64 MiB.');
     return blob;
   }
-  async function markdown(snapshot) {
-    const prepared = await prepare(snapshot);
+  async function markdown(snapshot, signal) {
+    const check = () => signal?.throwIfAborted();
+    const prepared = await prepare(snapshot, check);
+    check();
     const entries = [];
     const parts = [`# ${markdownEscape(prepared.title)}\n`];
     for (let index = 0; index < prepared.items.length; index++) {
@@ -200,6 +218,7 @@
       if (item.caption) parts.push(`${markdownEscape(item.caption)}\n`);
       if (item.url) parts.push(`[Source](<${item.url.replace(/[<>\r\n]/gu, c => encodeURIComponent(c))}>)\n`);
       entries.push({ name, data: new Uint8Array(await item.blob.arrayBuffer()) });
+      check();
     }
     const encoder = new root.TextEncoder();
     entries.unshift({ name: 'document.md', data: encoder.encode(parts.join('\n')) });
@@ -230,11 +249,19 @@
     return result.concat(textRuns(prepared.layout));
   }
   function avoidTextCuts(plan, blocks) {
+    // Au plus MAX_PAGES additions par axe. Ne corriger que le résidu numérique, jamais un pixel réel.
+    const tolerance = length => Number.EPSILON * length * MAX_PAGES;
+    if (!blocks.length) {
+      const last = plan.pages.at(-1);
+      if (last && last.sourceWidth > tolerance(plan.width) && last.sourceHeight > tolerance(plan.height) &&
+          last.sourceX + last.sourceWidth === plan.width && last.sourceY + last.sourceHeight === plan.height) return plan;
+    }
     const cuts = (length, capacity, axis, extent) => {
       const result = [0];
       let start = 0;
       while (start < length) {
-        let end = Math.min(length, start + capacity);
+        let end = start + capacity;
+        if (length - end <= tolerance(length)) end = length;
         if (end < length) {
           // Move a boundary backwards, never forwards beyond the physical page.
           // Oversize blocks cannot fit intact and keep raster coverage; their text
@@ -273,11 +300,14 @@
     }
     return { ...plan, pages, columns: xs.length - 1, rows: ys.length - 1 };
   }
-  function textLayer(blocks, page, mmPerPixel) {
+  function onPage(block, page) {
     const right = page.sourceX + page.sourceWidth;
     const bottom = page.sourceY + page.sourceHeight;
+    return block.x >= page.sourceX && block.y >= page.sourceY && block.x + block.width <= right && block.y + block.height <= bottom;
+  }
+  function textLayer(blocks, page, mmPerPixel) {
     const measure = document.createElement('canvas').getContext('2d');
-    return blocks.filter(block => block.x >= page.sourceX && block.y >= page.sourceY && block.x + block.width <= right && block.y + block.height <= bottom).map(block => {
+    return blocks.filter(block => onPage(block, page)).map(block => {
       // Keep a whole verified block or omit it. Never split/guess its words at page edges.
       const lines = block.text.replace(/\r\n?/gu, '\n').split('\n');
       const lineHeight = block.height / lines.length;
@@ -332,16 +362,9 @@
       return canvas;
     } catch (error) { canvas.width = canvas.height = 1; throw error; }
   }
-  async function print(snapshot, options = {}, printArea, lang = 'fr') {
-    if (!printArea || typeof printArea.replaceChildren !== 'function' || !printArea.ownerDocument) throw new Error('A print container is required.');
-    const request = {};
-    printRequests.set(printArea, request);
-    const assertCurrent = () => {
-      options.signal?.throwIfAborted();
-      if (printRequests.get(printArea) !== request) throw new Error('Composition print was superseded by a newer request.');
-    };
-    const prepared = await prepare(snapshot);
-    assertCurrent();
+  // Both destinations consume this same page plan and PNG encoder. The caller
+  // owns each returned Blob; a canvas never survives the encoding await.
+  function pageJob(prepared, options, assertCurrent) {
     const settings = pdfSettings({ ...prepared.exportSettings, ...options });
     const blocks = settings.imageOnly === true ? [] : compositionBlocks(prepared);
     const plan = avoidTextCuts(dependencies().utils.buildPagePlan(prepared.layout.width, prepared.layout.height, settings), blocks);
@@ -356,6 +379,161 @@
       }
       if (printPixels > MAX_PRINT_PIXELS) throw new Error('PDF image pixel budget exceeded (32 million pixels).');
     }
+    async function encode(canvas) {
+      try {
+        assertCurrent();
+        const blob = await canvasBlob(canvas);
+        assertCurrent();
+        printImageBytes += blob.size;
+        if (printImageBytes > MAX_PRINT_IMAGE_BYTES) throw new Error('PDF image byte budget exceeded (128 MiB).');
+        return blob;
+      } finally { canvas.width = canvas.height = 1; }
+    }
+    // Page rendering is sequential. Keep only the last source, never a queue of bitmaps.
+    let cachedItem, decoded;
+    function releaseImage() {
+      decoded?.close();
+      decoded = cachedItem = null;
+    }
+    async function openPageImage(item) {
+      if (item !== cachedItem) {
+        releaseImage();
+        decoded = await openImage(item);
+        cachedItem = item;
+      }
+      // Ownership stays with this job rather than the per-rectangle renderer.
+      return { image: decoded.image, close() {} };
+    }
+    async function slice(page) {
+      const rect = { x: page.sourceX, y: page.sourceY, width: page.sourceWidth, height: page.sourceHeight };
+      const canvas = await renderPrepared(prepared, rect, 1, false, assertCurrent, openPageImage);
+      if (page === plan.pages.at(-1)) releaseImage();
+      const { width, height } = canvas;
+      return { blob: await encode(canvas), width, height };
+    }
+    function band(config, page, lang, owner) {
+      assertCurrent();
+      return encode(rasterBand(config, prepared, page.page, plan.pages.length, lang, plan.contentWidthMm, owner));
+    }
+    return { settings, plan, blocks, printPixels, slice, band, releaseImage };
+  }
+
+  // Exactly one outstanding message: never queue a composition of decoded pages.
+  function exportSession(signal, path, timeout) {
+    const worker = new root.Worker(path);
+    let pending, failure;
+    function finish(error, result) {
+      if (error) failure = error;
+      if (!pending) return;
+      clearTimeout(pending.timer);
+      const { resolve, reject } = pending;
+      pending = null;
+      if (error) reject(error);
+      else resolve(result);
+    }
+    const abort = () => { worker.terminate(); finish(signal.reason); };
+    signal?.addEventListener('abort', abort, { once: true });
+    worker.onmessage = ({ data }) => {
+      if (data.error) finish(Object.assign(new Error(data.error), { code: data.code }));
+      else finish(null, data);
+    };
+    worker.onerror = worker.onmessageerror = () => finish(new Error('Export worker unavailable.'));
+    return {
+      send(message) {
+        signal?.throwIfAborted();
+        if (failure) throw failure;
+        return new Promise((resolve, reject) => {
+          // A crashed worker may go away without a final message. Bound each
+          // individual acknowledgement, not the duration of the full export.
+          const timer = setTimeout(() => finish(new Error('Export worker timed out.')), timeout);
+          pending = { resolve, reject, timer };
+          worker.postMessage(message);
+        });
+      },
+      close() {
+        if (pending) clearTimeout(pending.timer);
+        signal?.removeEventListener('abort', abort);
+        worker.terminate();
+      }
+    };
+  }
+
+  async function pdf(snapshot, options = {}, lang = 'fr') {
+    const { signal } = options;
+    const check = () => signal?.throwIfAborted();
+    // Only authored composition text is eligible. Never promote saved DOM blocks
+    // or annotation history into searchable text, even for a legacy snapshot.
+    const prepared = await prepare(snapshot, check);
+    check();
+    for (const item of prepared.items) {
+      item.textBlocks = [];
+      // A destination can restrict the snapshot policy, never recover discarded URL parts.
+      if (options.sourcePolicy !== undefined) item.url = safeUrl(item.url, options.sourcePolicy);
+    }
+    const job = pageJob(prepared, options, check);
+    const { plan, blocks } = job;
+    const { imageOnly, header, footer, marginsMm } = plan.settings;
+    const sources = [...new Set(prepared.items.map(item => item.url).filter(Boolean))];
+    trace('pdf-prepared', { pages: plan.pages.length, pixels: job.printPixels });
+    // OCR is transient, never read from project settings. Finish WASM before starting
+    // PDFKit. The two passes share the same bounded PNG Blobs, never a second render.
+    let session;
+    try {
+      const recognized = !imageOnly && options.ocrLang ? await root.ScionosLocalOcr.recognize({
+        lang: options.ocrLang, pages: plan.pages, images: prepared.layout.items, slice: job.slice,
+        check, trace, progress: options.onOcrProgress,
+        open: () => exportSession(signal, 'vendor/ocr/worker.js', 45000)
+      }) : null;
+      check();
+      session = exportSession(signal, 'pdf-worker.js', 120000);
+      await session.send({ type: 'start', imageOnly, lang, title: imageOnly ? '' : prepared.title,
+        width: plan.pageWidthMm, height: plan.pageHeightMm, byteLimit: TOTAL_LIMIT });
+      for (const page of plan.pages) {
+        const { blob, words } = recognized ? recognized[page.page - 1] : await job.slice(page);
+        const bands = [];
+        for (const config of [header, footer]) {
+          if (!config.enabled || !config.heightMm) continue;
+          const y = config === header ? marginsMm.top : plan.pageHeightMm - marginsMm.bottom - config.heightMm;
+          const band = { x: marginsMm.left, y, width: plan.contentWidthMm, height: config.heightMm };
+          if (imageOnly) band.blob = await job.band(config, page, lang, document);
+          else {
+            band.text = bandText(config, prepared, page.page, plan.pages.length, lang);
+            if (config.source && sources.length) {
+              band.sources = sources;
+              band.sourceOffset = config.title ? prepared.title.length + ' · '.length : 0;
+            }
+          }
+          bands.push(band);
+        }
+        const texts = blocks.filter(block => onPage(block, page)).map(block => ({
+          text: block.text, x: page.xMm + (block.x - page.sourceX) * plan.mmPerPixel,
+          y: page.yMm + (block.y - page.sourceY) * plan.mmPerPixel, width: block.width * plan.mmPerPixel,
+          height: block.height * plan.mmPerPixel, size: block.fontSize * plan.mmPerPixel
+        }));
+        await session.send({ type: 'page', blob, x: page.xMm, y: page.yMm, width: page.widthMm, height: page.heightMm, bands, texts, words });
+        if (recognized) recognized[page.page - 1] = null;
+        trace('pdf-page', { page: page.page });
+      }
+      const { blob: result, ocrWordCount } = await session.send({ type: 'finish' });
+      check();
+      if (recognized && ocrWordCount === 0) options.onOcrEmpty?.();
+      trace('pdf-ready', { bytes: result.size });
+      return result;
+    } finally { job.releaseImage(); session?.close(); }
+  }
+
+  async function print(snapshot, options = {}, printArea, lang = 'fr') {
+    if (!printArea || typeof printArea.replaceChildren !== 'function' || !printArea.ownerDocument) throw new Error('A print container is required.');
+    const request = {};
+    printRequests.set(printArea, request);
+    const assertCurrent = () => {
+      options.signal?.throwIfAborted();
+      if (printRequests.get(printArea) !== request) throw new Error('Composition print was superseded by a newer request.');
+    };
+    const prepared = await prepare(snapshot, assertCurrent);
+    assertCurrent();
+    const job = pageJob(prepared, options, assertCurrent);
+    const { settings, plan, blocks, printPixels } = job;
     trace('print-prepared', { pages: plan.pages.length, pixels: printPixels });
     const previous = printJobs.get(printArea);
     if (previous) previous();
@@ -389,12 +567,8 @@
       assertCurrent();
       const pages = [];
       for (const page of plan.pages) {
-        const canvas = await renderPrepared(prepared, { x: page.sourceX, y: page.sourceY, width: page.sourceWidth, height: page.sourceHeight });
-        let blob;
-        try { assertCurrent(); blob = await canvasBlob(canvas); } finally { canvas.width = 1; canvas.height = 1; }
+        const { blob } = await job.slice(page);
         assertCurrent();
-        printImageBytes += blob.size;
-        if (printImageBytes > MAX_PRINT_IMAGE_BYTES) throw new Error('PDF image byte budget exceeded (128 MiB).');
         const url = URL.createObjectURL(blob);
         urls.push(url);
         const s = plan.settings;
@@ -402,12 +576,8 @@
         const bandContent = async config => {
           if (settings.imageOnly !== true) return bandMarkup(config, prepared, page.page, plan.pages.length, lang);
           if (!config.enabled) return '';
-          const bandCanvas = rasterBand(config, prepared, page.page, plan.pages.length, lang, plan.contentWidthMm, owner);
-          let bandBlob;
-          try { bandBlob = await canvasBlob(bandCanvas); } finally { bandCanvas.width = bandCanvas.height = 1; }
+          const bandBlob = await job.band(config, page, lang, owner);
           assertCurrent();
-          printImageBytes += bandBlob.size;
-          if (printImageBytes > MAX_PRINT_IMAGE_BYTES) throw new Error('PDF image byte budget exceeded (128 MiB).');
           const bandUrl = URL.createObjectURL(bandBlob);
           urls.push(bandUrl);
           return `<img src="${esc(bandUrl)}" alt="" style="display:block;width:${plan.contentWidthMm}mm;height:${config.heightMm}mm">`;
@@ -439,8 +609,9 @@
       printWindow.print();
       trace('print-return');
     } catch (error) { cleanup(); throw error; }
+    finally { job.releaseImage(); }
   }
-  const api = Object.freeze({ image, html, markdown, print, render });
+  const api = Object.freeze({ image, html, markdown, pdf, print, render });
   root.ScionosCompositionExport = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

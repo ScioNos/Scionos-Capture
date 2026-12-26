@@ -9,7 +9,7 @@ const browserGlobals = Object.fromEntries([
 ].map(name => [name, 'readonly']));
 
 module.exports = [
-  { ignores: ['dist/**', 'node_modules/**', 'del/**', '.codegraph/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'del/**', '.codegraph/**', 'prototypes/**', 'vendor/pdfkit.js', 'vendor/ocr/**'] },
   js.configs.recommended,
   {
     files: ['*.js'],

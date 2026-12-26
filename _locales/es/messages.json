@@ -1,4 +1,7 @@
 {
+  "librarySaving": {
+    "message": "Guardando en la biblioteca…"
+  },
   "appName": {
     "message": "Scionos Capture"
   },
@@ -404,7 +407,7 @@
   "helpComposeHeader": { "message": "Organizar la composición" },
   "helpComposeText": { "message": "Añade o elimina imágenes, cambia su orden y colócalas vertical u horizontalmente. Ajusta el fondo y el espaciado y añade un título, leyendas o pasos numerados." },
   "helpExportHeader": { "message": "Exportar el documento" },
-  "helpExportText": { "message": "Exporta en PNG, JPEG, WebP, HTML, PDF o Markdown con imágenes. JPEG y WebP ofrecen calidad ajustable; las opciones PDF controlan la presentación. En el panel Documento, elige sanitized (por defecto: sin consulta ni fragmento de URL), none (sin fuentes) o full (conservar fuentes), para proyectos y exportaciones. Las credenciales HTTP(S) siempre se eliminan. La biblioteca siempre exporta con sanitized, incluidos proyectos antiguos." },
+  "helpExportText": { "message": "Exporta en PNG, JPEG, WebP, HTML, PDF o Markdown con imágenes. JPEG y WebP ofrecen calidad ajustable; las opciones PDF controlan la presentación. En el panel Documento, elige sanitized (por defecto: sin consulta ni fragmento de URL), none (sin fuentes) o full (conservar fuentes), para proyectos y exportaciones. Las credenciales HTTP(S) siempre se eliminan. La biblioteca siempre exporta con sanitized, incluidos proyectos antiguos. Para buscar texto en las imágenes, desmarca «PDF solo imagen», marca «Reconocer texto localmente (OCR)», elige el idioma del texto (francés, inglés, alemán o español) y pulsa «Descargar PDF». La impresión no usa OCR. El OCR está desactivado cada vez que abres el cuadro de diálogo. Solo analiza en tu dispositivo los píxeles visibles tras aplicar los recortes y las máscaras. El proyecto no guarda el texto reconocido." },
   "helpSaveHeader": { "message": "Conservar el trabajo" },
   "helpSaveText": { "message": "Guarda un archivo .scionos v2; los proyectos v1 y v2 siguen siendo legibles, con anotaciones v1 aplanadas. Las fuentes eliminadas al guardar no se recuperan al cambiar de modo después. El historial Deshacer/Rehacer se reinicia y el texto no verificado no se restaura para buscar en PDF. Se muestra la versión realmente cargada." },
   "helpTitle": {
@@ -503,6 +506,17 @@
   "captureCancelledError": {
     "message": "Captura cancelada."
   },
+  "pdfDownload": { "message": "Descargar PDF" },
+  "pdfPrintFallback": { "message": "Imprimir (sin OCR)" },
+  "pdfOcr": { "message": "Reconocer texto localmente (OCR)" },
+  "pdfOcrLang": { "message": "Idioma del texto" },
+  "pdfOcrProgress": { "message": "OCR: página {page} de {total}…" },
+  "pdfOcrError": { "message": "No se pudo reconocer el texto. Inténtalo de nuevo sin OCR." },
+  "pdfOcrEmpty": { "message": "No se reconoció ningún texto en las imágenes. PDF creado sin capa OCR. Comprueba el idioma del texto." },
+  "pdfOcrLimitError": { "message": "Se ha superado el límite de OCR. Reduce la composición o desactiva el OCR." },
+  "pdfCreateError": { "message": "No se pudo crear el PDF. Vuelve a intentarlo o imprime sin OCR." },
+  "pdfGlyphError": { "message": "Algunos caracteres no son compatibles. Elige «PDF solo imagen» o usa la opción de imprimir." },
+  "pdfBandError": { "message": "El texto no cabe en el encabezado o el pie de página. Acórtalo, elige «PDF solo imagen» o usa la opción de imprimir." },
   "pdfResourceLimitError": {
     "message": "El PDF supera los límites de recursos. Reduce la composición, las imágenes o el texto y vuelve a intentarlo."
   },

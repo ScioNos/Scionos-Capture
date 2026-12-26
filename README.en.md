@@ -6,13 +6,15 @@
 
 <p align="center"><strong>Capture a page. Build a document.<br>Keep your data on your device.</strong></p>
 
-<p align="center">Annotate, combine and share screenshots in Chrome and Microsoft Edge.</p>
+<p align="center">Annotate, combine and share screenshots in Chrome.</p>
 
 [Français](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md)
 
-[![Version](https://img.shields.io/badge/version-1.5.4-blue)](https://github.com/ScioNos/Scionos-Capture/releases/tag/v1.5.4) [![Checks](https://github.com/ScioNos/Scionos-Capture/actions/workflows/ci.yml/badge.svg)](https://github.com/ScioNos/Scionos-Capture/actions/workflows/ci.yml) [![MIT License](https://img.shields.io/badge/licence-MIT-green)](LICENSE) ![Chrome and Edge](https://img.shields.io/badge/Chrome_%26_Edge-Manifest_V3-4285F4)
+[![Version](https://img.shields.io/badge/version-1.6.0-blue)](RELEASE_NOTES.md) [![Checks](https://github.com/ScioNos/Scionos-Capture/actions/workflows/ci.yml/badge.svg)](https://github.com/ScioNos/Scionos-Capture/actions/workflows/ci.yml) [![MIT License](https://img.shields.io/badge/licence-MIT-green)](LICENSE) ![Chrome](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4)
 
-**[Download version 1.5.4](https://github.com/ScioNos/Scionos-Capture/releases/tag/v1.5.4)** · December 14, 2026 · **[View the Chrome Web Store listing](https://chromewebstore.google.com/detail/modfkdhgnhbfilpfanjginilabajchbe)** · **[Get help](https://github.com/ScioNos/Scionos-Capture/issues)**
+<!-- source-version --> **1.6.0 — in preparation, unpublished.**
+
+**[Chrome Web Store](https://chromewebstore.google.com/detail/modfkdhgnhbfilpfanjginilabajchbe)** · **[Source code](https://github.com/ScioNos/Scionos-Capture)** · **[Get help](https://github.com/ScioNos/Scionos-Capture/issues)**
 
 ![Scionos Capture 1.5.4 editor: image annotation and a horizontal composition preview](store-assets/screenshot-real-1-composition-v1.5.4.png)
 
@@ -28,15 +30,14 @@ To report a problem, capture each step that triggers it, number the screenshots 
 
 **No account, telemetry or processing server.** Images and metadata stay on your device. You decide what to save and share.
 
-## Install from GitHub
+## Install from the Chrome Web Store
 
-**Minimum browser version** — Google Chrome 106 or Microsoft Edge 106.
+The [Chrome Web Store](https://chromewebstore.google.com/detail/modfkdhgnhbfilpfanjginilabajchbe) is the only official channel for distribution and updates. [GitHub](https://github.com/ScioNos/Scionos-Capture) hosts the source code and documentation.
 
-1. Download [`scionos-capture-v1.5.4.zip`](https://github.com/ScioNos/Scionos-Capture/releases/download/v1.5.4/scionos-capture-v1.5.4.zip) and [`scionos-capture-v1.5.4.zip.sha256`](https://github.com/ScioNos/Scionos-Capture/releases/download/v1.5.4/scionos-capture-v1.5.4.zip.sha256) from the [v1.5.4 release](https://github.com/ScioNos/Scionos-Capture/releases/tag/v1.5.4).
-2. Compare the ZIP’s SHA-256 checksum with the one in the `.sha256` file. If they match, extract the ZIP to a folder you can keep in place.
-3. Open `chrome://extensions` or `edge://extensions` and enable **Developer mode**.
-4. Click **Load unpacked** and select the folder containing `manifest.json`.
-5. Pin Scionos Capture to the toolbar and open a regular web page.
+1. Open the listing in Chrome, check the version offered and confirm that you want to add the extension.
+2. Pin Scionos Capture to the toolbar and open a regular web page.
+
+**Compatibility.** Version 1.6.0 requires Chrome 145 or later. Keep your browser up to date. Microsoft Edge remains a secondary target.
 
 ## From screenshot to project in three steps
 
@@ -63,17 +64,22 @@ Draw, highlight or add arrows, shapes, text and numbered markers. Zoom in to adj
 | --- | --- |
 | An image to share | Export as PNG, JPEG or WebP, or copy the image to the clipboard. |
 | A document to read | Standalone HTML report or Markdown with its images in a ZIP. |
-| A printed version | Print/PDF, with margins, orientation, scale and headers/footers. |
+| A PDF or printout | Download a PDF directly or print through the browser without OCR. |
 | A project to resume later | Export a portable `.scionos` v2 project. You can also open v1 projects with annotations flattened into the images. |
 
 Apply or cancel pending edits before exporting. While the file is being generated, click **Cancel** or press **Esc** to stop the export.
 
-#### What text can I search in a PDF?
+#### Which PDF should I choose?
 
-Text in screenshots and annotations is part of the image. Scionos Capture does not add a text layer from the web page (DOM) or run optical character recognition (OCR). Imported images and reopened projects do not add a source text layer either.
+Under **Export → PDF**, set the paper size (A4 or Letter), orientation, margins, scale, headers and footers. **Download PDF** creates the file directly on your device without opening the print dialog.
 
-- **By default**, titles and captions you add to the document, as well as headers and footers, may remain searchable.
-- Under **Export → PDF**, select **Image-only PDF** to turn these elements into images too. The project saves this setting. Visible information remains legible, so cover sensitive details with a solid mask before exporting.
+- **Standard PDF**: text in screenshots and annotations stays in the image. Titles, captions, headers and footers may remain searchable. Displayed source URLs can be clickable.
+- **PDF with OCR**: select **Recognize text locally (OCR)** and choose one language (French, English, German or Spanish). The extension can add a searchable layer using only the final image pixels after solid masks and crops.
+- **Image-only PDF**: titles, captions, headers and footers become pixels too, with no text layer or active links. This setting disables OCR and is saved in the project.
+
+**Print (without OCR)** opens the browser’s print dialog instead, even when OCR is selected. The destination and output depend on your browser and print settings.
+
+Scionos Capture never imports a text layer from the page (DOM). OCR is off each time the dialog opens. The project does not store the OCR setting, recognition language or results. **Image-only does not redact anything**: use a solid mask for sensitive details and check titles and sources too.
 
 <details>
 <summary>View export and layout settings</summary>
@@ -84,7 +90,7 @@ Text in screenshots and annotations is part of the image. Scionos Capture does n
 
 ### 3. Save and find your projects
 
-The library keeps projects **when you explicitly save them**, even after the editor closes. Browse thumbnails, search by title or source, then reopen, rename, duplicate, export or delete a project.
+The library keeps projects **when you explicitly save them**, even after the editor closes. Browse thumbnails, search by title or source, then reopen, rename, duplicate, export or delete a project. Wait for the save confirmation before closing the editor. Forcing it to close can interrupt the save.
 
 Choose a retention period of **0, 7, 30 or 90 days** and a quota of **64 to 1,024 MiB** — **256 MiB** by default. **0 days** means no automatic expiration. A portable file lets you keep a separate copy outside the library.
 
@@ -120,10 +126,15 @@ Capture fragments stay in local IndexedDB until assembly or cleanup after fiftee
 - Animated, virtualized or endless content may remain incomplete. Some fixed or `sticky` elements may vary between sections.
 - The selector does not traverse iframe contents or closed shadow roots.
 - PNG, JPEG and WebP imports exceeding **16 million pixels** or **16,384 px per side** are rejected before decoding instead of being reduced. The total composition limit remains **32 million pixels**. Unsupported rotations, skews and perspective transforms are explicitly rejected.
+- **PDF and print**: up to 200 pages, 32 million rendered pixels and 128 MiB of PNG images in total. The direct PDF file is also limited to 128 MiB. For unsupported characters or overflowing headers or footers, shorten the text, try image-only mode or print.
+- **OCR**: each page slice is limited to 6 million pixels and 12,000 px per side. Limits are 10,000 words per page, 50,000 per document and 4 MiB of estimated word data. If recognition fails, reduce the composition or retry without OCR.
+- Recognition can be slow, miss or invent words, or find no text, especially on textured backgrounds. Check the language and compare the text with the image. Reading order, selection and copying can vary with the layout and PDF viewer.
 
 ## Develop and contribute
 
-The interface and help are available in **French, English, German and Spanish**. The project uses Manifest V3 and has no external JavaScript runtime dependencies.
+The interface and help are available in **French, English, German and Spanish**. The project uses Manifest V3. The extension bundles PDFKit, the Noto Sans font, Tesseract (WebAssembly) and all four language models.
+
+Bundled component licenses: [PDFKit](vendor/THIRD-PARTY-NOTICES.txt) · [Noto Sans](vendor/NotoSans-LICENSE.txt) · [Tesseract.js / tessdata_fast](vendor/ocr/THIRD-PARTY-NOTICES.txt) · [WebAssembly](vendor/ocr/NATIVE-NOTICES.txt).
 
 Use **Node.js `^22.22.0 || >=24.8.0`** for development and testing. We recommend **Node.js 24.8 or later**.
 
@@ -135,7 +146,15 @@ npm run verify
 
 `verify` checks syntax, lint, HTML, unit tests, translations, packaging and browser/accessibility regressions. `npm run test:native` tests all five modes in installed Chrome and Edge with real captures and disposable profiles, without using personal profiles. `npm run package` generates the archive and its checksum in `dist/`.
 
-<!-- local-package --> Local archive: `scionos-capture-v1.5.4.zip` · SHA-256: `scionos-capture-v1.5.4.zip.sha256`.
+`npm run test:performance:tiling` measures bitmap opens and direct PDF export time on synthetic images without a private corpus.
+
+<!-- local-package --> Local archive: `scionos-capture-v1.6.0.zip` · SHA-256: `scionos-capture-v1.6.0.zip.sha256`.
+
+<details><summary>Version 1.5.4 history</summary>
+
+GitHub release published: `scionos-capture-v1.5.4.zip` · SHA-256: `9b55bdc64ff717afbe8992fc61a410786d56e3b53975b934875e1d19f632856d`. Version 1.5.4 is also published on the Chrome Web Store (listing updated on December 15, 2026).
+
+</details>
 
 [Contribute](CONTRIBUTING.en.md) · [Changelog](CHANGELOG.en.md) · [Release notes](RELEASE_NOTES.md) · [Report an issue](https://github.com/ScioNos/Scionos-Capture/issues) · [Report a vulnerability](SECURITY.en.md)
 

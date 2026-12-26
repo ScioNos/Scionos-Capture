@@ -10,6 +10,105 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => { await context?.close(); });
 
+async function loadComposition(page, count) {
+  await page.goto(origin + '/editor.html');
+  const bytes = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas'); canvas.width = 120; canvas.height = 80;
+    const ctx = canvas.getContext('2d'); ctx.fillStyle = 'rgb(10,90,180)'; ctx.fillRect(0, 0, 120, 80);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    canvas.width = canvas.height = 1;
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  });
+  await page.locator('#image-files').setInputFiles(Array.from({ length: count }, (_, i) => ({
+    name: `cancel-export-${i}.png`, mimeType: 'image/png', buffer: Buffer.from(bytes)
+  })));
+  await expect(page.locator('#composition-count')).toHaveText(`${count} / 30`);
+}
+
+for (const format of ['png', 'html', 'html-shortcut', 'markdown', 'pdf']) {
+  test(`annuler ${format} pendant la première validation PNG arrête la préparation et permet un nouvel essai`, async () => {
+    const page = await context.newPage();
+    try {
+      await loadComposition(page, 3);
+      await page.evaluate(() => {
+        const utils = globalThis.ScionosCompositionUtils;
+        const gate = Promise.withResolvers();
+        const state = globalThis.preparation = { validations: 0, prints: 0, downloads: 0, resume: gate.resolve };
+        globalThis.ScionosCompositionUtils = { ...utils, async cleanPng(...args) {
+          if (++state.validations === 1) await gate.promise;
+          return utils.cleanPng(...args);
+        } };
+        globalThis.print = () => { state.prints++; };
+        const click = globalThis.HTMLAnchorElement.prototype.click;
+        globalThis.HTMLAnchorElement.prototype.click = function () {
+          if (this.download) state.downloads++;
+          return click.call(this);
+        };
+      });
+      const start = async () => {
+        if (format === 'html-shortcut') return page.locator('#btn-html').click();
+        await page.locator('#btn-download').click();
+        await page.locator('#export-format').selectOption(format);
+        await page.locator('#export-confirm').click();
+      };
+      const progress = () => page.evaluate(() => {
+        const { validations, prints, downloads } = globalThis.preparation;
+        return { validations, prints, downloads };
+      });
+      await start();
+      await expect.poll(progress).toEqual({ validations: 1, prints: 0, downloads: 0 });
+      if (format === 'html-shortcut') await page.keyboard.press('Escape');
+      else await page.locator('#export-cancel').click();
+      await expect(page.locator('#export-dialog')).toBeHidden();
+      await page.evaluate(() => globalThis.preparation.resume());
+      await expect(page.locator('#export-confirm')).toBeEnabled();
+      expect(await progress()).toEqual({ validations: 1, prints: 0, downloads: 0 });
+      const pending = format === 'pdf' ? null : page.waitForEvent('download');
+      await start();
+      await expect(page.locator('#export-dialog')).toBeHidden();
+      if (pending) await expect((await pending).failure()).resolves.toBeNull();
+      expect(await progress()).toEqual({ validations: 4, prints: format === 'pdf' ? 1 : 0, downloads: format === 'pdf' ? 0 : 1 });
+    } finally {
+      await page.evaluate(() => globalThis.dispatchEvent(new globalThis.Event('afterprint'))).catch(() => {});
+      await page.close();
+    }
+  });
+}
+
+test('une annulation pendant la conversion ne démarre pas l’image suivante', async () => {
+  const page = await context.newPage();
+  try {
+    await page.goto(origin + '/editor.html');
+    const attempts = await page.evaluate(async () => {
+      const canvas = document.createElement('canvas');
+      const blob = await new Promise(resolve => canvas.toBlob(resolve));
+      const items = [1, 2, 3].map(n => ({ id: String(n), width: canvas.width, height: canvas.height, blob }));
+      const api = globalThis.ScionosCompositionExport;
+      const results = [];
+      for (const [owner, method, run] of [
+        [globalThis, 'createImageBitmap', signal => api.image({ items }, 'png', 1, signal)],
+        [globalThis.FileReader.prototype, 'readAsDataURL', signal => api.html({ items }, 'fr', signal)],
+        [blob, 'arrayBuffer', signal => api.markdown({ items }, signal)]
+      ]) {
+        const native = owner[method];
+        const controller = new globalThis.AbortController();
+        // Markdown relit les mêmes blobs après les trois lectures de validation.
+        let count = method === 'arrayBuffer' ? -items.length : 0;
+        owner[method] = function (...args) {
+          const result = native.apply(this, args);
+          if (++count === 1) controller.abort();
+          return result;
+        };
+        try { await run(controller.signal); }
+        catch (error) { results.push([error.name, count]); }
+        finally { owner[method] = native; }
+      }
+      return results;
+    });
+    expect(attempts).toEqual([['AbortError', 1], ['AbortError', 1], ['AbortError', 1]]);
+  } finally { await page.close(); }
+});
+
 for (const scenario of [
   { format: 'png', stage: 'snapshot', encoding: 1 },
   { format: 'pdf', stage: 'snapshot', encoding: 1 },
@@ -22,16 +121,7 @@ for (const scenario of [
     const downloads = [];
     page.on('download', download => downloads.push(download.suggestedFilename()));
     try {
-      await page.goto(origin + '/editor.html');
-      const bytes = await page.evaluate(async () => {
-        const canvas = document.createElement('canvas'); canvas.width = 120; canvas.height = 80;
-        const ctx = canvas.getContext('2d'); ctx.fillStyle = 'rgb(10,90,180)'; ctx.fillRect(0, 0, 120, 80);
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-        canvas.width = canvas.height = 1;
-        return [...new Uint8Array(await blob.arrayBuffer())];
-      });
-      await page.locator('#image-files').setInputFiles({ name: 'cancel-export.png', mimeType: 'image/png', buffer: Buffer.from(bytes) });
-      await expect(page.locator('#composition-count')).toHaveText('1 / 30');
+      await loadComposition(page, 1);
       const before = await page.locator('#main-canvas').evaluate(canvas => canvas.toDataURL());
       await page.locator('#btn-download').click();
       await page.locator('#export-format').selectOption(format);
@@ -57,8 +147,11 @@ for (const scenario of [
           state.encodings++; state.encoded.push(this);
           if (!state.gateUsed && state.encodings === encoding) {
             state.gateUsed = true; state.gated = this;
-            state.resume = () => { state.resume = null; return encode.apply(this, args); };
-            return;
+          // Gate delivery of the real encoder result, not the start of an idle task.
+          const [callback, ...options] = args;
+          return encode.call(this, blob => {
+            state.resume = () => { state.resume = null; callback(blob); };
+          }, ...options);
           }
           return encode.apply(this, args);
         };

@@ -6,7 +6,7 @@ Keine Screenshots mit persönlichen Daten, Zugangsdaten oder Geheimnissen anhän
 
 1. Branch `fix/...`, `feat/...` oder `docs/...` erstellen.
 2. Node.js 24.8+ verwenden und `npm ci` ausführen.
-3. Keine Laufzeitabhängigkeiten hinzufügen; Entwicklungsabhängigkeiten begründen.
+3. Keine npm-Abhängigkeiten zur Laufzeit laden. Herkunft, Lizenzen und Prüfsummen mitgelieferter Komponenten dokumentieren und Entwicklungsabhängigkeiten begründen.
 4. Vor dem Pull Request `npm run verify` ausführen.
 5. Chrome und Edge manuell testen.
 
@@ -14,7 +14,7 @@ Alle fünf Modi prüfen, besonders die zwei Punkte, das Scrollen, Teilabschnitte
 
 Entwicklungs- und Testabhängigkeiten benötigen Node.js `^22.22.0 || >=24.8.0`; Node.js 24.8+ wird empfohlen. PDF.js 6.5.438 wird nur für PDF-Textextraktionstests verwendet. Die CI prüft Node.js 22.22.0 und 24.8.0.
 
-Versionsabgleich für die GitHub-Veröffentlichung: `npm run version:sync -- 1.5.4`; in PowerShell: `npm.cmd run version:sync -- 1.5.4`. Dieser Befehl ändert auch Paketversionsdateien; nur im Rahmen ihrer abgestimmten Aktualisierung ausführen.
+Lokale Versionsvorbereitung: `npm run version:sync -- 1.6.0 --unreleased`; in PowerShell: `npm.cmd run version:sync -- 1.6.0 --unreleased`. Dieser Befehl ändert auch Paketversionsdateien; nur im Rahmen ihrer abgestimmten Aktualisierung ausführen.
 
 Ausstehende Änderungen vor jedem Export übernehmen oder verwerfen. Unschärfe bleibt ein visueller Effekt; Geheimnisse deckend maskieren. Verschobene und skalierte Aufnahmecontainer werden unterstützt. Nicht unterstützte Drehungen, Scherungen und Perspektiven führen zu einer ausdrücklichen Fehlermeldung.
 

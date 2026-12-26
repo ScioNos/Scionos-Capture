@@ -169,6 +169,22 @@ test('library stores metadata separately and provides revision-checked atomic up
   assert.equal(await CaptureStore.getLibraryProject(id), undefined);
 });
 
+test('la duplication valide la source et enregistre le nouveau contenu sans modifier l’original', async () => {
+  const source = await CaptureStore.saveLibraryProject(makeProject('source'), { expectedRevision: null });
+  const options = { title: 'Copie', expectedRevision: source.revision, blob: new Blob(['projet renommé']) };
+  const copy = await CaptureStore.duplicateLibraryProject(source.id, 'copie', options);
+  assert.equal(copy.size, options.blob.size + source.thumbnail.size);
+  assert.equal(await (await CaptureStore.getLibraryProject(copy.id)).blob.text(), 'projet renommé');
+  assert.equal(await (await CaptureStore.getLibraryProject(source.id)).blob.text(), 'project');
+  await assert.rejects(CaptureStore.deleteAllLibraryProjects([source]), { code: 'LIBRARY_CONFLICT' });
+  await CaptureStore.saveLibraryProject(makeProject(source.id), { expectedRevision: source.revision });
+  await assert.rejects(CaptureStore.duplicateLibraryProject(source.id, 'copie-obsolete', options), { code: 'LIBRARY_CONFLICT' });
+  assert.equal(await CaptureStore.getLibraryProject('copie-obsolete'), undefined);
+  await CaptureStore.deleteAllLibraryProjects(await CaptureStore.listLibraryProjects());
+  await assert.rejects(CaptureStore.duplicateLibraryProject(source.id, 'copie-supprimee', options), { code: 'LIBRARY_CONFLICT' });
+  assert.equal(await CaptureStore.getLibraryProject('copie-supprimee'), undefined);
+});
+
 test('delete all removes both library stores and preserves configuration and temporary captures', async () => {
   const settings = await CaptureStore.getLibrarySettings();
   await CaptureStore.saveLibraryProject(makeProject('all-first'), { expectedRevision: null });
@@ -234,6 +250,27 @@ test('concurrent updates with the same revision allow exactly one writer', async
   await CaptureStore.deleteLibraryProject(id, 2);
 });
 
+test('deux réglages distincts fusionnent dans les deux ordres sans réactiver l’expiration', async () => {
+  const original = await CaptureStore.getLibrarySettings();
+  const expectedSettings = { quotaBytes: 256 * 1024 * 1024, retentionDays: 7 };
+  const quotaBytes = 128 * 1024 * 1024;
+  const quota = { ...expectedSettings, quotaBytes };
+  const retention = { ...expectedSettings, retentionDays: null };
+  try {
+    for (const writes of [[quota, retention], [retention, quota]]) {
+      await CaptureStore.setLibrarySettings(expectedSettings);
+      await Promise.all(writes.map(value => CaptureStore.setLibrarySettings(value, { expectedSettings })));
+      assert.deepEqual(await CaptureStore.getLibrarySettings(), { quotaBytes, retentionDays: null });
+    }
+    const saved = await CaptureStore.saveLibraryProject(makeProject('sans-expiration'), { expectedRevision: null });
+    assert.equal(saved.expiresAt, null);
+    await CaptureStore.deleteLibraryProject(saved.id, saved.revision);
+    await assert.rejects(CaptureStore.setLibrarySettings({ ...quota, retentionDays: 30 }, { expectedSettings }),
+      { code: 'LIBRARY_SETTINGS_CONFLICT' });
+    assert.deepEqual(await CaptureStore.getLibrarySettings(), { quotaBytes, retentionDays: null });
+  } finally { await CaptureStore.setLibrarySettings(original); }
+});
+
 test('library quota is configured, enforced atomically, and includes thumbnails', async () => {
   const mib = 1024 * 1024;
   await CaptureStore.setLibrarySettings({ quotaBytes: 64 * mib, retentionDays: null });
@@ -251,6 +288,10 @@ test('library quota is configured, enforced atomically, and includes thumbnails'
     assert.equal(await CaptureStore.getLibraryProject('library-over'), undefined);
     await CaptureStore.setLibrarySettings({ quotaBytes: 128 * mib, retentionDays: null });
     await CaptureStore.saveLibraryProject(makeProject('library-extra'), { expectedRevision: null });
+    const expectedSettings = await CaptureStore.getLibrarySettings();
+    await assert.rejects(CaptureStore.setLibrarySettings({ quotaBytes: 64 * mib, retentionDays: 7 }, { expectedSettings }),
+      { code: 'LIBRARY_QUOTA_EXCEEDED' });
+    assert.deepEqual(await CaptureStore.getLibrarySettings(), expectedSettings);
     await assert.rejects(CaptureStore.setLibrarySettings({ quotaBytes: 64 * mib, retentionDays: null }), { code: 'LIBRARY_QUOTA_EXCEEDED' });
     assert.equal((await CaptureStore.getLibrarySettings()).quotaBytes, 128 * mib);
     await CaptureStore.deleteLibraryProject('library-extra', 1);

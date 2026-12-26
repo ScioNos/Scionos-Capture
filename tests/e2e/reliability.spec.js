@@ -480,7 +480,10 @@ test('text entry stays focused, native undo preserves image history, and redo ad
   await expect(page.locator('#btn-undo')).toBeEnabled();
   await applyRectangle(page, 'crop', { x: 100, y: 0, width: 300, height: 200 });
   await page.locator('#tool-text').click(); await page.locator('#main-canvas').click({ position: { x: 50, y: 50 } });
-  await page.keyboard.type('EDIT_ME'); await page.keyboard.press('Control+z');
+  // A single insertion forms one native undo unit, independent of keyboard timing.
+  await page.keyboard.insertText('EDIT_ME');
+  await expect(page.locator('#text-input-overlay')).toHaveValue('EDIT_ME');
+  await page.keyboard.press('Control+z');
   await expect(page.locator('#main-canvas')).toHaveAttribute('width', '300');
   await expect(page.locator('#text-input-overlay')).toHaveValue(''); await page.keyboard.press('Escape');
   await page.locator('#tool-step').click(); await page.locator('#main-canvas').click({ position: { x: 50, y: 50 } });

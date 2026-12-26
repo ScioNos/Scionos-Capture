@@ -1,4 +1,7 @@
 {
+  "librarySaving": {
+    "message": "Saving to the library…"
+  },
   "appName": {
     "message": "Scionos Capture"
   },
@@ -404,7 +407,7 @@
   "helpComposeHeader": { "message": "Arrange the composition" },
   "helpComposeText": { "message": "Add or remove images, change their order, and arrange them vertically or horizontally. Adjust the background and spacing, then add a title, captions, or numbered steps." },
   "helpExportHeader": { "message": "Export the document" },
-  "helpExportText": { "message": "Export as PNG, JPEG, WebP, HTML, PDF or Markdown with images. JPEG and WebP offer adjustable quality; PDF options control layout. In the Document panel, choose sanitized (default: no URL query or fragment), none (no sources) or full (retain sources) for projects and exports. HTTP(S) credentials are always removed. Library exports always use sanitized, including older projects." },
+  "helpExportText": { "message": "Export as PNG, JPEG, WebP, HTML, PDF or Markdown with images. JPEG and WebP offer adjustable quality; PDF options control layout. In the Document panel, choose sanitized (default: no URL query or fragment), none (no sources) or full (retain sources) for projects and exports. HTTP(S) credentials are always removed. Library exports always use sanitized, including older projects. To search text in images, clear “Image-only PDF”, select “Recognize text locally (OCR)”, choose the text language (French, English, German or Spanish), then click “Download PDF”. Printing skips OCR. OCR is off each time you open the dialog. It processes only the visible pixels on your device after cropping and masking. The project does not store the recognized text." },
   "helpSaveHeader": { "message": "Keep your work" },
   "helpSaveText": { "message": "Save a .scionos v2 file; v1 and v2 projects remain readable, with flattened v1 annotations. Sources removed on save cannot be restored by changing modes later. Undo/Redo history resets and unverified text is not restored for PDF search. The version shown is the version actually loaded." },
   "helpTitle": {
@@ -503,6 +506,17 @@
   "captureCancelledError": {
     "message": "Capture cancelled."
   },
+  "pdfDownload": { "message": "Download PDF" },
+  "pdfPrintFallback": { "message": "Print (without OCR)" },
+  "pdfOcr": { "message": "Recognize text locally (OCR)" },
+  "pdfOcrLang": { "message": "Text language" },
+  "pdfOcrProgress": { "message": "OCR: page {page} of {total}…" },
+  "pdfOcrError": { "message": "Text recognition failed. Try again without OCR." },
+  "pdfOcrEmpty": { "message": "No text recognized in the images. PDF created without an OCR layer. Check the text language." },
+  "pdfOcrLimitError": { "message": "OCR limit exceeded. Reduce the composition or turn off OCR." },
+  "pdfCreateError": { "message": "Could not create the PDF. Try again or print without OCR." },
+  "pdfGlyphError": { "message": "Some characters are not supported. Choose “Image-only PDF” or use Print." },
+  "pdfBandError": { "message": "The text does not fit in the header or footer. Shorten it, choose “Image-only PDF” or use Print." },
   "pdfResourceLimitError": {
     "message": "The PDF exceeds resource limits. Reduce the composition, images or text and try again."
   },

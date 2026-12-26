@@ -2,7 +2,9 @@
 
 [Français](PRIVACY.md) · [English](PRIVACY.en.md) · [Español](PRIVACY.es.md) · [Deutsch](PRIVACY.de.md)
 
-**Version 1.5.4 · 14. Dezember 2026**
+**1.6.0 — in Vorbereitung, unveröffentlicht.**
+
+Die Erweiterung und ihre Updates werden offiziell ausschließlich über den [Chrome Web Store](https://chromewebstore.google.com/detail/modfkdhgnhbfilpfanjginilabajchbe) verteilt. Auf [GitHub](https://github.com/ScioNos/Scionos-Capture) finden Sie den Quellcode und die Dokumentation.
 
 **Scionos Capture verarbeitet Ihre Daten auf Ihrem Gerät.** Die Erweiterung sendet weder Aufnahmen noch Projekte, URLs oder Browserdaten an eyelo SA, ScioNos oder Dritte. Sie benötigt kein Konto und verwendet weder Werbung noch Telemetrie oder extern geladene Bibliotheken.
 
@@ -10,7 +12,9 @@
 
 Sie starten jede Aufnahme des aktiven Tabs selbst und können den Countdown abbrechen. Die Erweiterung nutzt die sichtbaren Pixel und das Seitenlayout, um den gewählten Bereich zu bestimmen und beim Scrollen mehrere Ansichten zusammenzusetzen. Sie erfasst zu Beginn der Aufnahme den Seitentitel und die URL und speichert Datum und Uhrzeit der Aufnahme.
 
-Weder das Projekt noch die PDF-Datei enthalten eine Textebene aus der Dokumentstruktur (DOM) der aufgenommenen Seite. Die Erweiterung führt keine optische Zeichenerkennung (OCR) durch, auch nicht bei importierten Bildern oder erneut geöffneten Projekten. Im Bild sichtbarer Text bleibt lesbar.
+Weder das Projekt noch die PDF-Datei enthalten eine Textebene aus der Dokumentstruktur (DOM) der aufgenommenen Seite. Auch bei älteren Projekten verwendet die Erweiterung frühere Textblöcke nicht erneut.
+
+Die optische Zeichenerkennung (OCR) ist optional und bei jedem Öffnen des Exportdialogs deaktiviert. Sie läuft mit der integrierten Software und den mitgelieferten Sprachmodellen vollständig auf Ihrem Gerät. Die OCR erhält nur die endgültigen Pixel der Zusammenstellung nach dem Maskieren und Zuschneiden, nie das ursprüngliche Bild vor diesen Änderungen. Die Erweiterung verarbeitet Wörter und ihre Positionen im Arbeitsspeicher ausschließlich für die angeforderte PDF-Datei. Sie überträgt weder Bilder noch erkannten Text und speichert keine separate Kopie des Ergebnisses.
 
 Der Editor verarbeitet Bilder, die Sie importieren oder einfügen, die von Ihnen geöffneten Projekte und die Inhalte Ihres Dokuments. Dazu gehören Anmerkungen, Titel, Bildunterschriften, Schritte, Quellen und Datumsangaben. Nur auf Ihren Wunsch kopiert der Editor ein Bild in die Zwischenablage.
 
@@ -29,7 +33,7 @@ Im Ruhezustand des Browsers kann sich die Bereinigung bis zum nächsten Aufwache
 
 ## Projekte und Exporte
 
-Im Bereich **Dokument** gilt die Einstellung **Gespeicherte Quellen und Links** für Projekte und Exporte. Die URL der temporären Aufnahme bleibt unverändert. Das Projekt speichert diese Auswahl und die PDF-Einstellungen.
+Im Bereich **Dokument** gilt die Einstellung **Gespeicherte Quellen und Links** für Projekte und Exporte. Die URL der temporären Aufnahme bleibt unverändert. Das Projekt speichert diese Auswahl und die PDF-Layoutoptionen einschließlich des Bildmodus, nicht aber die OCR-Auswahl, die Erkennungssprache oder die Ergebnisse.
 
 - `sanitized` (Standard) entfernt die Abfrageparameter und das Fragment der URL.
 - `none` lässt Quellen und Links weg.
@@ -41,7 +45,12 @@ Die Erweiterung übernimmt nur HTTP(S)-URLs und entfernt daraus immer eingebette
 
 **Verdecken Sie vertrauliche Informationen mit einer undurchsichtigen Maske.** Weichzeichnen ist ein rein optischer Effekt. Beim Speichern in der Bibliothek oder in einer `.scionos`-Datei werden Maskierungen und Zuschnitte in der gespeicherten Kopie endgültig. Eine Maske entfernt frühere Anmerkungen, die sie auch nur teilweise überdeckt. Beim Zuschneiden werden frühere Anmerkungen ins Bild eingebettet. Andere Anmerkungen können bearbeitbar bleiben.
 
-In einer normalen PDF-Datei ist der Text von Anmerkungen Teil des Bildes. Titel, Bildunterschriften sowie Kopf- und Fußzeilen können durchsuchbar bleiben. **PDF nur als Bild** wandelt auch diese Elemente in Pixel um und fügt weder eine Textebene noch zugehörige Links hinzu. Diese Einstellung verdeckt keine vertraulichen Angaben im Bild.
+### PDF und Druck
+
+- **Standard-PDF**: Der Text von Aufnahmen und Anmerkungen bleibt Teil des Bildes. Titel, Bildunterschriften sowie Kopf- und Fußzeilen können durchsuchbar bleiben. Der Dokumenttitel steht auch in den Metadaten. Angezeigte Quellen können aktive Links sein.
+- **PDF mit OCR**: Die direkt erzeugte PDF-Datei kann zusätzlich eine unsichtbare, durchsuchbare und extrahierbare Textebene enthalten. Sie kann auch bei `none` vertrauliche Angaben aus den sichtbaren Bildinhalten enthalten und fehlerhaft oder unvollständig sein. Wer die Datei erhält, erhält auch diese Textebene.
+- **PDF nur als Bild**: Auch Titel, Bildunterschriften sowie Kopf- und Fußzeilen werden zu Pixeln. Die Erweiterung deaktiviert die OCR und fügt der direkt erzeugten PDF-Datei weder eine Textebene noch aktive Links oder den Dokumenttitel als Metadatum hinzu. Sichtbare Angaben bleiben lesbar. Der Dateiname kann den Titel enthalten.
+- **Drucken (ohne OCR)**: Die Erweiterung öffnet den Druckdialog des Browsers ohne Texterkennung. Prüfen Sie das gewählte Ziel und mögliche Ergänzungen durch den Browser oder den Druckdienst.
 
 Prüfen Sie Bilder, URL-Pfade, Titel, Bildunterschriften und Datumsangaben, bevor Sie ein Projekt, einen Export (PNG, JPEG, WebP, HTML, Markdown/ZIP oder PDF) oder einen Ausdruck weitergeben. Auch ohne Links können diese Angaben personenbezogene Daten preisgeben.
 
@@ -56,3 +65,5 @@ Für eine Sicherungskopie exportieren Sie das Projekt als `.scionos`-Datei und p
 **eyelo SA** (UID CHE-108.174.302), Kanton Waadt, Schweiz, gibt Scionos Capture unter der Marke [ScioNos](https://scionos.ch) heraus.
 
 Bei Fragen zum Datenschutz schreiben Sie an [info@eyelo.ch](mailto:info@eyelo.ch). Um eine Schwachstelle zu melden, nutzen Sie ausschließlich das [Meldeverfahren](SECURITY.de.md).
+
+*Rückblick auf 1.5.4 — Am 14. Dezember 2026 auf GitHub veröffentlicht; Version 1.5.4 im Chrome-Web-Store-Eintrag angezeigt, aktualisiert am 15. Dezember 2026.*

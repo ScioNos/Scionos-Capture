@@ -6,9 +6,20 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.6.0] — Local preparation — unpublished
+
+- The minimum Chrome version increases from 106 to 145.
+- Direct PDF download from the editor with bundled PDFKit and Noto Sans. Sources included in headers and footers can be clickable. Browser printing remains available without OCR.
+- Optional local OCR for direct PDF downloads: choose one language (French, English, Spanish or German), track progress by page or cancel. Only the final pixels after cropping and masking are analyzed. Recognized words may be inaccurate and are not saved to projects or the library.
+- OCR is off when the export dialog opens and disabled in image-only mode. No text layer comes from the DOM. The package includes the WebAssembly engine and language models; the security policy allows `wasm-unsafe-eval` without adding permissions.
+- Rejected text stays editable. Deleting an annotation during a drag preserves the others. The editor indicates pending saves, and the library detects concurrent changes to settings and to projects being duplicated.
+- Capture checks the element position for each shot. Fixed keyboard cropping, PDF pagination and OCR column order below a heading. The HTML shortcut now supports cancellation. Consecutive pages can reuse the same bitmap.
+
 ## [1.5.4] — 2026-12-14
 
 Version 1.5.4 includes the changes from 1.5.3, [merged on December 9](https://github.com/ScioNos/Scionos-Capture/pull/1) without a separate release.
+
+**1.5.4 — published on GitHub.** GitHub release: [v1.5.4](https://github.com/ScioNos/Scionos-Capture/releases/tag/v1.5.4). The [public Chrome Web Store listing](https://chromewebstore.google.com/detail/modfkdhgnhbfilpfanjginilabajchbe) shows version 1.5.4, updated on December 15, 2026.
 
 - Native capture now skips page text extraction and stylesheet scans while retaining geometry checks. Updated guides, privacy policy and five store screenshots.
 

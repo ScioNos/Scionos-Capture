@@ -6,7 +6,7 @@ Never attach screenshots containing personal data, credentials, or secrets.
 
 1. Create a `fix/...`, `feat/...`, or `docs/...` branch.
 2. Use Node.js 24.8+ and run `npm ci`.
-3. Keep runtime dependencies at zero and justify development dependencies.
+3. Do not load npm dependencies at runtime. Document the origin, licenses and hashes of bundled assets and justify development dependencies.
 4. Run `npm run verify` before opening a pull request.
 5. Reload and manually test the extension in Chrome and Edge.
 
@@ -14,7 +14,7 @@ Test all five capture modes, including the scrolling area's two points, scrollin
 
 Development and test dependencies require Node.js `^22.22.0 || >=24.8.0`; Node.js 24.8+ is recommended. PDF.js 6.5.438 is used only for PDF extraction tests. CI checks Node.js 22.22.0 and 24.8.0.
 
-Version sync for GitHub publication: `npm run version:sync -- 1.5.4`; in PowerShell: `npm.cmd run version:sync -- 1.5.4`. This command also changes package version files; run it only as part of their coordinated update.
+Local version preparation: `npm run version:sync -- 1.6.0 --unreleased`; in PowerShell: `npm.cmd run version:sync -- 1.6.0 --unreleased`. This command also changes package version files; run it only as part of their coordinated update.
 
 Apply or cancel pending edits before any export. Blur remains a visual effect; use a solid mask for secrets. Translated and scaled capture containers are supported. Unsupported rotations, skews and perspective transforms produce an explicit error.
 

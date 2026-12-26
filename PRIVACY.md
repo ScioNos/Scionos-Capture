@@ -2,7 +2,9 @@
 
 [Français](PRIVACY.md) · [English](PRIVACY.en.md) · [Español](PRIVACY.es.md) · [Deutsch](PRIVACY.de.md)
 
-**Version 1.5.4 · 14 décembre 2026**
+**1.6.0 — en préparation, non publiée.**
+
+Le [Chrome Web Store](https://chromewebstore.google.com/detail/modfkdhgnhbfilpfanjginilabajchbe) est le seul canal officiel de distribution et de mise à jour. [GitHub](https://github.com/ScioNos/Scionos-Capture) héberge le code source et la documentation.
 
 **Scionos Capture traite vos données sur votre appareil.** L’extension n’envoie ni captures, ni projets, ni URL, ni données de navigation à eyelo SA, à ScioNos ou à des tiers. Elle fonctionne sans compte, sans publicité, sans télémétrie et sans bibliothèque chargée à distance.
 
@@ -10,7 +12,9 @@
 
 Vous déclenchez chaque capture de l’onglet actif. Vous pouvez annuler le compte à rebours. L’extension utilise les pixels visibles et la disposition de la page pour délimiter la sélection et assembler les vues successives lors du défilement. Elle relève le titre et l’URL au début de la capture et enregistre la date et l’heure.
 
-Aucune couche de texte issue de la structure de la page capturée (DOM) ne passe dans le projet ou le PDF. L’extension n’effectue pas de reconnaissance optique de caractères (OCR), y compris pour les images importées et les projets rouverts. Le texte visible dans les pixels reste lisible.
+Aucune couche de texte issue de la structure de la page capturée (DOM) ne passe dans le projet ou le PDF, même si vous rouvrez un ancien projet. L’extension ne réutilise pas les anciens blocs de texte.
+
+La reconnaissance optique de caractères (OCR) est facultative et désactivée à chaque ouverture du dialogue d’export. Elle fonctionne entièrement sur l’appareil avec le moteur et les modèles inclus dans l’extension. L’OCR ne reçoit que les pixels finaux de la composition, après masques solides et rognages, jamais l’image d’origine avant ces modifications. Les mots et leurs positions sont traités en mémoire pour le seul PDF demandé. L’extension n’envoie aucune image ni aucun texte reconnu et ne conserve pas de copie séparée du résultat.
 
 L’éditeur traite les images que vous importez ou collez, les projets que vous ouvrez et les éléments de votre composition, dont les annotations, titres, légendes, étapes, sources et dates. La copie d’une image dans le presse-papiers se fait à votre demande.
 
@@ -29,7 +33,7 @@ Si le navigateur est suspendu, le nettoyage peut attendre son réveil. L’exten
 
 ## Projets et exports
 
-Dans le panneau **Document**, le réglage **Sources et liens enregistrés** s’applique aux projets et aux exports. Il ne modifie pas l’URL de la capture temporaire. Le projet mémorise ce choix et les réglages PDF.
+Dans le panneau **Document**, le réglage **Sources et liens enregistrés** s’applique aux projets et aux exports. Il ne modifie pas l’URL de la capture temporaire. Le projet mémorise ce choix et les réglages de présentation du PDF, y compris le mode image uniquement, mais ni l’activation de l’OCR, ni la langue de reconnaissance, ni les résultats.
 
 - `sanitized` (par défaut) retire les paramètres de requête et le fragment de l’URL.
 - `none` exclut les sources et les liens.
@@ -41,7 +45,12 @@ Appliquez ou annulez les modifications en attente avant d’enregistrer ou d’e
 
 **Pour cacher une information confidentielle, utilisez un masque solide.** Le flou est un effet visuel. À l’enregistrement en bibliothèque ou dans un fichier `.scionos`, les masques solides et les rognages deviennent définitifs dans la copie enregistrée. Un masque supprime les annotations antérieures qu’il touche. Un rognage intègre les annotations antérieures à l’image. Les autres annotations peuvent rester modifiables.
 
-Dans un PDF standard, le texte des annotations fait partie de l’image. Les titres, légendes, en-têtes et pieds de page peuvent rester recherchables. **PDF image uniquement** convertit aussi ces éléments en pixels et n’ajoute ni couche de texte ni liens associés. Ce mode ne cache aucune information visible.
+### PDF et impression
+
+- **PDF standard** : le texte des captures et des annotations reste dans l’image. Les titres, légendes, en-têtes et pieds de page peuvent rester recherchables. Le titre du document figure aussi dans les métadonnées et les sources affichées peuvent être des liens actifs.
+- **PDF avec OCR** : le PDF direct peut en plus contenir une couche invisible de texte reconnu, consultable par recherche ou extraction. Elle peut inclure des données sensibles visibles dans les images, même avec `none`, et contenir des erreurs ou des omissions. Quiconque reçoit le PDF reçoit aussi cette couche.
+- **PDF image uniquement** : les titres, légendes, en-têtes et pieds de page deviennent aussi des pixels. L’extension désactive l’OCR et n’ajoute ni couche de texte, ni lien actif, ni titre du document dans les métadonnées du PDF direct. Les informations visibles restent lisibles et le nom du fichier peut reprendre le titre.
+- **Imprimer (sans OCR)** : l’extension ouvre le dialogue du navigateur sans lancer l’OCR. Vérifiez la destination choisie et les informations que le navigateur ou le service d’impression peut ajouter.
 
 Avant de partager un projet, un export (PNG, JPEG, WebP, HTML, Markdown/ZIP ou PDF) ou une impression, vérifiez les images, les chemins des URL, les titres, les légendes et les dates. Même sans lien, ils peuvent révéler des informations personnelles.
 
@@ -56,3 +65,5 @@ Si vous souhaitez garder une sauvegarde, exportez le projet au format `.scionos`
 **eyelo SA** (IDE CHE-108.174.302), canton de Vaud, Suisse, édite Scionos Capture sous la marque [ScioNos](https://scionos.ch).
 
 Pour toute question de confidentialité, écrivez à [info@eyelo.ch](mailto:info@eyelo.ch). Pour signaler une vulnérabilité, suivez exclusivement la [procédure de signalement](SECURITY.md).
+
+*Historique 1.5.4 — Publiée sur GitHub le 14 décembre 2026 ; version 1.5.4 affichée sur la fiche Chrome Web Store, mise à jour le 15 décembre 2026.*
