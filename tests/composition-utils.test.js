@@ -13,9 +13,9 @@ function chunk(type, data) {
   v.setUint32(0, data.length); b.set(enc.encode(type), 4); b.set(data, 8);
   v.setUint32(b.length - 4, crc32(b.subarray(4, b.length - 4))); return b;
 }
-function png({ width = 2, height = 2, text = '', raw, compressed, depth = 8, color = 6, palette, transparency } = {}) {
+function png({ width = 2, height = 2, text = '', raw, compressed, depth = 8, color = 6, interlace = 0, palette, transparency } = {}) {
   const ihdr = new Uint8Array(13), v = new DataView(ihdr.buffer);
-  v.setUint32(0, width); v.setUint32(4, height); ihdr[8] = depth; ihdr[9] = color;
+  v.setUint32(0, width); v.setUint32(4, height); ihdr[8] = depth; ihdr[9] = color; ihdr[12] = interlace;
   const chunks = [new Uint8Array([137,80,78,71,13,10,26,10]), chunk('IHDR', ihdr)];
   if (text) chunks.push(chunk('tEXt', enc.encode(text)));
   if (palette) chunks.push(chunk('PLTE', palette));
@@ -177,6 +177,35 @@ test('project rejects non PNG, CRC corruption, malformed compressed data and sca
   const raw = new Uint8Array(18); raw[0]=5;
   await assert.rejects(encodeProject(project(png({raw}))), /filter/);
   await assert.rejects(encodeProject(project(png({width:1000000,height:1000000,compressed:Uint8Array.of(1)}))), /dimensions/);
+});
+test('PNG checks every Adam7 filter, including short passes and packed pixels', async () => {
+  // 9 × 9, one bit per pixel: number of rows and bytes per row (including filter).
+  const passes = [[2,2], [2,2], [1,2], [3,2], [2,2], [5,2], [4,3]];
+  const offsets = [];
+  let length = 0;
+  for (const [count, stride] of passes) {
+    for (let i = 0; i < count; i++) { offsets.push(length); length += stride; }
+  }
+  const raw = new Uint8Array(length).fill(255);
+  for (const offset of offsets) raw[offset] = 4;
+  const image = data => png({ width: 9, height: 9, depth: 1, color: 0, interlace: 1, raw: data });
+  const valid = new Uint8Array(await image(raw).arrayBuffer());
+  assert.deepEqual((await U.cleanPng(valid)).bytes, valid);
+  for (const offset of offsets) {
+    const invalid = raw.slice(); invalid[offset] = 5;
+    await assert.rejects(encodeProject(project(image(invalid))), /filter/);
+  }
+  await assert.rejects(encodeProject(project(image(raw.slice(0, -1)))), /size/);
+  await assert.rejects(encodeProject(project(image(new Uint8Array(length + 1)))), /size/);
+});
+test('PNG handles rows split across decompressed chunks and rejects a bad final filter', async () => {
+  const width = 16384, height = 3, stride = 1 + width * 4;
+  const raw = new Uint8Array(stride * height).fill(255);
+  for (let row = 0; row < height; row++) raw[row * stride] = row;
+  const image = () => png({ width, height, raw });
+  await encodeProject(project(image()));
+  raw[2 * stride] = 5;
+  await assert.rejects(encodeProject(project(image())), /filter/);
 });
 test('PNG rejects transparency referencing missing palette entries or out-of-range samples', async () => {
   const indexed = { width: 1, height: 1, color: 3, palette: Uint8Array.of(0, 0, 0), raw: Uint8Array.of(0, 0) };
@@ -456,17 +485,53 @@ test('metadata rewrite rejects corrupt ZIP, manifests, PNGs, annotations and uns
   await assert.rejects(rewriteProjectMetadata(badStream, {title:'x'}));
   await assert.rejects(rewriteProjectMetadata(new Blob([encodeZip([{name:'manifest.json',data:enc.encode('{broken')}])]), {}), /manifest/);
 });
-test('metadata rewrite inflates each PNG exactly once through a standalone VM codec', async () => {
-  const doc = project(); doc.items.push({...doc.items[0], id:'capture-2'});
-  doc.exportSettings.sourcePolicy = 'full'; doc.items[0].url += '?secret=1#part';
-  const archive = await encodeProject(doc);
+function countingCodec() {
   let inflations = 0;
   const context = {TextEncoder, TextDecoder, Uint32Array, Uint8Array, Blob, URL, DecompressionStream:class extends DecompressionStream {
     constructor(format) { super(format); inflations++; }
   }};
   vm.runInNewContext(fs.readFileSync(require.resolve('../composition-utils.js'), 'utf8'), context);
-  const rewritten = await context.ScionosCompositionUtils.rewriteProjectMetadata(archive, {title:'Once', sourcePolicy:undefined});
-  assert.equal(inflations, doc.items.length);
+  return { codec: context.ScionosCompositionUtils, inflations: () => inflations };
+}
+test('le budget cumule les pixels IHDR avant toute décompression et accepte le seuil exact', async () => {
+  const doc = project();
+  doc.items.push({ id: 'capture-2', blob: png({ width: 3, height: 2 }) });
+  const archive = await encodeProject(doc);
+  const { codec, inflations } = countingCodec();
+  const limit = { code: 'PROJECT_PIXEL_LIMIT' };
+  await assert.rejects(codec.decodeProject(archive, { maxPixels: 0 }), limit);
+  for (const maxPixels of [-1, NaN, 1.5, '10']) {
+    await assert.rejects(codec.decodeProject(archive, { maxPixels }), /Invalid project pixel budget/);
+  }
+  await assert.rejects(codec.decodeProject(archive, { maxPixels: 9 }), limit);
+  const understated = await rewriteProject(archive, manifest => { manifest.items[1].width = 1; });
+  await assert.rejects(codec.decodeProject(understated, { maxPixels: 9 }), limit);
+  await assert.rejects(codec.decodeProject(understated, { maxPixels: 10 }), /dimensions mismatch/);
+  assert.equal(inflations(), 0);
+  assert.equal((await codec.decodeProject(archive, { maxPixels: 10 })).items.length, 2);
+  assert.equal(inflations(), 2);
+  assert.equal((await codec.decodeProject(archive)).items.length, 2);
+  assert.equal(inflations(), 4);
+});
+test('le budget vérifie les CRC IHDR puis valide les scanlines des images admises', async () => {
+  const archive = await encodeProject(project());
+  const { codec, inflations } = countingCodec();
+  const badHeader = await rewriteProject(archive, (_, entries) => { entries[1].data[29] ^= 1; });
+  await assert.rejects(codec.decodeProject(badHeader, { maxPixels: 3 }), /CRC/);
+  assert.equal(inflations(), 0);
+  const raw = new Uint8Array(18); raw[0] = 5;
+  const bytes = new Uint8Array(await png({ raw }).arrayBuffer());
+  const badRows = await rewriteProject(archive, (_, entries) => { entries[1].data = bytes; });
+  await assert.rejects(codec.decodeProject(badRows, { maxPixels: 4 }), /filter/);
+  assert.equal(inflations(), 1);
+});
+test('metadata rewrite inflates each PNG exactly once through a standalone VM codec', async () => {
+  const doc = project(); doc.items.push({...doc.items[0], id:'capture-2'});
+  doc.exportSettings.sourcePolicy = 'full'; doc.items[0].url += '?secret=1#part';
+  const archive = await encodeProject(doc);
+  const { codec, inflations } = countingCodec();
+  const rewritten = await codec.rewriteProjectMetadata(archive, {title:'Once', sourcePolicy:undefined});
+  assert.equal(inflations(), doc.items.length);
   const original = await archiveContents(archive), updated = await archiveContents(rewritten);
   assert.equal(updated.manifest.title, 'Once'); assert.equal(updated.manifest.settings.title, 'Once');
   assert.equal(updated.manifest.items[0].url, 'https://example.com/page');

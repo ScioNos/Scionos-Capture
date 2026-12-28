@@ -9,7 +9,7 @@ const browserGlobals = Object.fromEntries([
 ].map(name => [name, 'readonly']));
 
 module.exports = [
-  { ignores: ['dist/**', 'node_modules/**', 'del/**', '.codegraph/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'del/**', '.codegraph/**', 'prototypes/**', 'vendor/pdfkit.js', 'vendor/ocr/**'] },
   js.configs.recommended,
   {
     files: ['*.js'],
@@ -20,7 +20,7 @@ module.exports = [
     }
   },
   {
-    files: ['tests/**/*.js', 'scripts/**/*.js', 'playwright.config.js', 'eslint.config.js'],
+    files: ['tests/**/*.js', 'playwright.config.js', 'eslint.config.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'commonjs',

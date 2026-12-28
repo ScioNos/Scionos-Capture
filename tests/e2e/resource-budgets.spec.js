@@ -1,5 +1,6 @@
 const path = require('node:path');
 const { test, expect, chromium } = require('@playwright/test');
+const { encodeZip } = require('../../composition-utils.js');
 let context, origin;
 test.beforeAll(async () => {
   const root = path.resolve(__dirname, '../..');
@@ -39,6 +40,36 @@ async function annotatedProject(page, count, points) {
   expect((await canvas.boundingBox()).y).toBe(box.y);
 }
 
+test('un projet dépassant 32 millions de pixels est refusé sans décompression et sans remplacer la composition', async () => {
+  const page = await context.newPage();
+  try {
+    await page.goto(origin + '/editor.html');
+    await page.locator('#image-files').setInputFiles(await fixture(page));
+    await expect(page.locator('#composition-count')).toHaveText('1 / 30');
+    // Réutiliser un seul petit PNG dans le ZIP, sans décoder les 32,67 MP du projet.
+    const image = await fixture(page, 1100);
+    const items = Array.from({ length: 27 }, (_, i) => ({
+      id: `capture-${i}`, path: `images/${i}.png`, width: 1100, height: 1100
+    }));
+    const archive = encodeZip([
+      { name: 'manifest.json', data: Buffer.from(JSON.stringify({ schemaVersion: 1, items })) },
+      ...items.map(item => ({ name: item.path, data: image.buffer }))
+    ]);
+    await page.evaluate(() => {
+      globalThis.projectInflations = 0;
+      globalThis.DecompressionStream = class extends globalThis.DecompressionStream {
+        constructor(format) { super(format); globalThis.projectInflations++; }
+      };
+    });
+    await page.locator('#project-file').setInputFiles({
+      name: 'limite.scionos', mimeType: 'application/x-scionos-project', buffer: Buffer.from(archive)
+    });
+    await expect(page.locator('#toast')).toContainText(/32[ -]mill(?:ion|on)/iu);
+    expect(await page.evaluate(() => globalThis.projectInflations)).toBe(0);
+    await expect(page.locator('#composition-count')).toHaveText('1 / 30');
+    await expect(page.locator('#main-canvas')).toHaveAttribute('width', '120');
+  } finally { await page.close(); }
+});
 test('cropped originals still reserve admission pixels and undo stays within the budget', async () => {
   const page = await context.newPage();
   try {

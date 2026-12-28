@@ -157,6 +157,36 @@ for (const policy of ['sanitized', 'none', 'full']) {
   });
 }
 
+test('print applies a stricter destination source policy to band sources and text links', async () => {
+  const page = await context.newPage();
+  try {
+    await page.goto(extensionOrigin + '/editor.html');
+    await page.evaluate(async ({ sourceUrl, linkUrl }) => {
+      const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 240;
+      const ctx = canvas.getContext('2d'); ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 640, 240);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve));
+      globalThis.print = () => {};
+      await globalThis.ScionosCompositionExport.print({ settings: { gap: 0, padding: 0 }, exportSettings: { sourcePolicy: 'full' },
+        items: [{ id: 'restricted-print-fixture', blob, width: 640, height: 240, url: sourceUrl,
+          textBlocks: [{ text: 'PRINT LINK', x: 40, y: 60, width: 240, height: 24, fontSize: 18, url: linkUrl }] }] },
+      { sourcePolicy: 'none', header: { enabled: true, title: true, source: true, date: false, pagination: false } },
+      document.getElementById('print-area'));
+    }, { sourceUrl, linkUrl });
+    await expect(page.locator('#print-area img').first()).toHaveAttribute('src', /^blob:/);
+    const printed = await page.evaluate(() => ({
+      text: document.getElementById('print-area').textContent,
+      links: [...document.querySelectorAll('#print-area a')].map(link => link.getAttribute('href'))
+    }));
+    expect(printed.text).not.toContain('SOURCE_QUERY');
+    expect(printed.text).not.toContain('SOURCE_FRAGMENT');
+    expect(printed.text).not.toContain(publicSource);
+    expect(printed.links).toEqual([]);
+  } finally {
+    await page.evaluate(() => globalThis.dispatchEvent(new globalThis.Event('afterprint'))).catch(() => {});
+    await page.close();
+  }
+});
+
 test('library export sanitizes legacy full URLs while a dirty editor and stored archive remain unchanged', async () => {
   const library = await context.newPage(), editor = await context.newPage();
   const id = randomUUID(), title = 'Legacy sharing ' + id;

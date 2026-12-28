@@ -375,6 +375,7 @@
       <button id="btn-save-project" class="compact-button" type="button" data-compose="save" disabled>Exporter le projet</button>
       <button id="btn-save-library" class="compact-button" type="button" disabled>Enregistrer dans la bibliothèque</button>
       <button id="btn-open-library" class="compact-button" type="button">Bibliothèque</button>
+      <span id="library-save-status" role="status" hidden></span>
     </div>
     <input id="image-files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
     <input id="project-file" type="file" accept=".scionos" hidden>
@@ -426,9 +427,16 @@
         <label class="field" for="pdf-paper"><span data-compose="paper">Papier</span><select id="pdf-paper"><option value="A4">A4</option><option value="Letter">Letter</option></select></label>
         <label class="field" for="pdf-orientation"><span data-compose="orientation">Orientation</span><select id="pdf-orientation"><option value="portrait" data-compose="portrait">Portrait</option><option value="landscape" data-compose="landscape">Paysage</option></select></label>
         <label class="field" for="pdf-margin"><span data-compose="pdfMargin">Marges (mm)</span><input id="pdf-margin" type="number" min="5" max="30" value="12"></label>
-        <label class="field" for="pdf-scale"><span data-compose="scale">Échelle (%)</span><input id="pdf-scale" type="number" min="25" max="100" value="100"></label>
+        <label class="field" for="pdf-scale"><span data-compose="scale">Échelle (%)</span><input id="pdf-scale" type="number" min="25" max="100" value="100" disabled></label>
       </div>
       <label class="field" for="pdf-image-only"><input id="pdf-image-only" type="checkbox"><span data-compose="imageOnly">PDF image uniquement</span></label>
+      <label class="field" for="pdf-ocr"><input id="pdf-ocr" type="checkbox"><span id="pdf-ocr-label">Reconnaissance locale du texte (OCR)</span></label>
+      <label class="field" for="pdf-ocr-lang"><span id="pdf-ocr-lang-label">Langue du texte</span>
+        <select id="pdf-ocr-lang" autocomplete="off" disabled>
+          <option value="fra">Français</option><option value="eng">English</option>
+          <option value="spa">Español</option><option value="deu">Deutsch</option>
+        </select>
+      </label>
       <label class="field" for="pdf-fit"><input id="pdf-fit" type="checkbox" checked><span data-compose="fit">Ajuster à la largeur</span></label>
       <fieldset><legend><label for="pdf-header"><input id="pdf-header" type="checkbox" checked><span data-compose="header">En-tête</span></label></legend>
         <label for="pdf-header-title"><input id="pdf-header-title" type="checkbox" checked><span data-compose="documentTitle">Titre du document</span></label>
@@ -445,6 +453,7 @@
     </fieldset>
     <p id="export-status" role="status" aria-live="polite"></p>
     <div class="composition-actions">
+      <button id="pdf-download" class="action-button primary" type="button" hidden>Télécharger le PDF</button>
       <button id="export-confirm" class="action-button primary" type="button" data-compose="export">Exporter</button>
       <button id="export-cancel" class="action-button" type="button" data-compose="cancel">Annuler</button>
     </div>
@@ -476,6 +485,8 @@
   <script src="editor-operations.js"></script>
   <script src="annotation-model.js"></script>
   <script src="composition-utils.js"></script>
+  <script src="ocr-layout.js"></script>
+  <script src="ocr-local.js"></script>
   <script src="composition-export.js"></script>
   <script src="editor.js"></script>
 </body>

@@ -125,6 +125,41 @@ test('overlapping saves keep click order and freeze each requested snapshot', as
   } finally { await page.close(); }
 });
 
+test('une capture intacte protège la fermeture pendant sa première sauvegarde uniquement', async () => {
+  const page = await context.newPage();
+  try {
+    await page.goto(origin + '/editor.html');
+    const id = randomUUID();
+    await page.evaluate(async id => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 120; canvas.height = 80;
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      const createdAt = Date.now();
+      await CaptureStore.putCapture({ id, blob, width: 120, height: 80, createdAt,
+        expiresAt: createdAt + 300000, timestamp: new Date(createdAt).toISOString(),
+        title: 'Capture intacte', scale: 1, textBlocks: [] });
+    }, id);
+    await page.goto(origin + '/editor.html?capture=' + id);
+    await expect(page.locator('#main-canvas')).toHaveAttribute('width', '120');
+    // Observer le garde sans détruire la page qui possède la file de sauvegarde.
+    const fermetureAnnulee = () => page.evaluate(() =>
+      !globalThis.dispatchEvent(new globalThis.Event('beforeunload', { cancelable: true })));
+    expect(await fermetureAnnulee()).toBe(false);
+    await gateFirstEncode(page);
+    await page.locator('#btn-save-library').click();
+    await expect.poll(() => page.evaluate(() => globalThis.saveRace.started.length)).toBe(1);
+    expect(await page.evaluate(() => globalThis.saveRace.writes)).toEqual([]);
+    expect(await fermetureAnnulee()).toBe(true);
+    await expect(page.locator('#library-save-status')).toBeVisible();
+    await page.evaluate(() => globalThis.saveRace.release());
+    await expect.poll(() => page.evaluate(() => globalThis.saveRace.writes.length)).toBe(1);
+    await expect.poll(fermetureAnnulee).toBe(false);
+    await expect(page.locator('#library-save-status')).toBeHidden();
+    const [write] = await page.evaluate(() => globalThis.saveRace.writes);
+    expect(await savedProject(page, write.id)).toMatchObject({ revision: 1 });
+  } finally { await page.close(); }
+});
+
 test('overlapping first saves create one library project', async () => {
   const page = await context.newPage();
   try {

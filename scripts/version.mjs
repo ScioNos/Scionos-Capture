@@ -21,3 +21,12 @@ export function chromeSupportedLine(value) {
   const [major = '0', minor = '0'] = value.split('.');
   return major + '.' + minor + '.x';
 }
+
+// A release is published only when the pushed tag names the manifest version exactly.
+export function assertReleaseTag(tag, version) {
+  assertChromeVersion(version);
+  if (typeof tag !== 'string' || tag !== 'v' + version) {
+    throw new Error(`Release tag "${tag}" does not match manifest version "${version}" (expected "v${version}").`);
+  }
+  return tag;
+}

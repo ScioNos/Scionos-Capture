@@ -37,7 +37,7 @@
       checkpoint();
       return result;
     }
-    const captureVisibleTab = () => checked(() => transfer.captureVisibleTab(checkpoint));
+    const captureVisibleTab = (verify = checkpoint) => checked(() => transfer.captureVisibleTab(verify));
     const loadImage = src => checked(() => transfer.loadImage(src));
     const prepareDataUrlForEditor = (...args) => checked(() => transfer.prepareDataUrlForEditor(...args));
     const prepareCanvasForEditor = (...args) => checked(() => transfer.prepareCanvasForEditor(...args));
@@ -197,12 +197,13 @@
         const elementOrigin = element === surface.element ? { x: rect.left, y: rect.top }
           : dom.clientPointToSurface(surface, rect.left, rect.top);
         const assertElementGeometry = () => {
+          if (!element.isConnected) throw new Error(text('elementUnavailable'));
           const current = element.getBoundingClientRect();
+          if (['width', 'height'].some(key => Math.abs(current[key] - rect[key]) > 2)) throw new Error(text('elementUnavailable'));
           dom.getElementScrollSurface(element).getCaptureRect();
           const origin = element === surface.element ? { x: current.left, y: current.top }
             : dom.clientPointToSurface(surface, current.left, current.top);
-          if (!element.isConnected || ['width','height'].some(key => Math.abs(current[key] - rect[key]) > 2)
-            || Math.abs(origin.x-elementOrigin.x)>2 || Math.abs(origin.y-elementOrigin.y)>2) {
+          if (Math.abs(origin.x - elementOrigin.x) > 2 || Math.abs(origin.y - elementOrigin.y) > 2) {
             throw new Error(text('elementUnavailable'));
           }
         };
@@ -211,24 +212,26 @@
         restoreMotion = suspendPageMotion(); progress = createProgressIndicator();
         const baseline = await stabilizePageDimensions(surface, region);
         assertElementGeometry();
-        await openPreparedCapture(await captureRegionAttempt(surface, region, baseline, progress));
+        await openPreparedCapture(await captureRegionAttempt(surface, region, baseline, progress, { assertElementGeometry }));
       } catch (error) { if (error.name !== 'AbortError') alert(text('zoneError') + error.message); }
       finally { if (surface && original) surface.scrollTo(original.x, original.y); restoreMotion(); removeProgressIndicator(progress); }
     }
 
-    async function openPreparedCapture(prepared) {
-      checkpoint();
-      // captureVisibleTab cannot bind a DOM snapshot to the pixels returned by Chrome.
-      // All native modes transfer only the image and the session metadata.
-      await transfer.openEditor(prepared.blob, prepared.scale, [], true, checkpoint,
-        () => { checkpoint(); activeSession.committing = true; }, activeSession.source);
-    }
+  async function openPreparedCapture(prepared) {
+    checkpoint();
+    // captureVisibleTab cannot bind a DOM snapshot to the pixels returned by Chrome.
+    // All native modes transfer only the image and the session metadata.
+    await transfer.openEditor(prepared.blob, prepared.scale, [], false, checkpoint,
+      () => { checkpoint(); activeSession.committing = true; }, activeSession.source);
+  }
 
     function captureFullPageAttempt(surface, baseline, progress) {
-      return captureRegionAttempt(surface, { x: 0, y: 0, width: baseline.fullWidth, height: baseline.fullHeight }, baseline, progress, false);
+      return captureRegionAttempt(surface, { x: 0, y: 0, width: baseline.fullWidth, height: baseline.fullHeight }, baseline, progress, { bounded: false });
     }
 
-    async function captureRegionAttempt(surface, region, baseline, progress, bounded = true) {
+    async function captureRegionAttempt(surface, region, baseline, progress, { bounded = true, assertElementGeometry } = {}) {
+      // Le transfert vérifie ce point avant et après chaque requête, y compris lors des nouvelles tentatives.
+      const verifyAcquisition = assertElementGeometry ? () => { checkpoint(); assertElementGeometry(); } : checkpoint;
       if (Math.ceil(region.width / baseline.viewportWidth) * Math.ceil(region.height / baseline.viewportHeight) > 256) {
         throw new Error(text('capturePortionLimitError'));
       }
@@ -267,9 +270,10 @@
               progress.style.visibility = 'hidden';
               const guard = dom.createAcquisitionGuard(surface);
               await waitForPaint();
-              const response = await captureVisibleTab();
+              const response = await captureVisibleTab(verifyAcquisition);
               image = await loadImage(response.dataUrl);
               tileImages.add(image);
+              assertElementGeometry?.();
               guard.assertGeometry();
               assertStableMetrics(surface, baseline, bounded ? region : null);
               bottomPatches = anchored.getBottomPatches();
@@ -331,6 +335,7 @@
         // These allocations belong to this attempt, including partially drawn patches.
         for (const image of tileImages) image.src = '';
         for (const surface of ownedSurfaces) surface.width = surface.height = 1;
+        anchored.dispose?.();
       }
     }
 

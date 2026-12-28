@@ -12,10 +12,10 @@ test.beforeAll(async () => {
 test.afterAll(async () => { await context?.close(); });
 
 for (const scenario of [
-  { name: 'thumbnail copy', action: 'btn-save-project', draw: 1 },
-  { name: 'project initial copy', action: 'btn-save-project', draw: 2 },
-  { name: 'project crop after its source copy', action: 'btn-save-project', draw: 3, crop: true },
-  { name: 'export initial copy', action: 'btn-html', draw: 2 }
+  { name: 'thumbnail copy', action: 'btn-save-library', copy: 'thumbnail' },
+  { name: 'project initial copy', action: 'btn-save-project', copy: 'base' },
+  { name: 'project crop after its source copy', action: 'btn-save-project', copy: 'crop', crop: true },
+  { name: 'export initial copy', action: 'btn-html', copy: 'export' }
 ]) test('snapshot releases owned canvases after ' + scenario.name + ' fails and permits retry', async () => {
   const page = await context.newPage();
   try {
@@ -34,9 +34,9 @@ for (const scenario of [
       await expect(page.locator('#main-canvas')).toHaveAttribute('width', '60');
     }
     const before = await page.locator('#main-canvas').evaluate(canvas => canvas.toDataURL());
-    await page.evaluate(({ action, draw }) => {
+    await page.evaluate(({ action, copy }) => {
       const originalCreate = document.createElement, originalDraw = globalThis.CanvasRenderingContext2D.prototype.drawImage;
-      const state = globalThis.__snapshotResources = { active: false, canvases: [], draws: 0, failures: 0 };
+      const state = globalThis.__snapshotResources = { active: false, canvases: [], failures: 0 };
       document.getElementById(action).addEventListener('click', () => { state.active = true; }, { capture: true, once: true });
       document.createElement = function (...args) {
         const element = originalCreate.apply(this, args);
@@ -44,7 +44,9 @@ for (const scenario of [
         return element;
       };
       globalThis.CanvasRenderingContext2D.prototype.drawImage = function (...args) {
-        if (state.active && state.canvases.includes(this.canvas) && ++state.draws === draw) {
+        const stage = args.length === 9 ? 'crop' : args.length === 5 ? 'thumbnail'
+          : args[0] instanceof globalThis.ImageBitmap ? 'base' : 'export';
+        if (state.active && state.canvases.includes(this.canvas) && stage === copy) {
           state.failures++; throw new Error('snapshot drawing refused');
         }
         return originalDraw.apply(this, args);
@@ -57,9 +59,15 @@ for (const scenario of [
       const state = globalThis.__snapshotResources; state.restore();
       return { failures: state.failures, canvases: state.canvases.map(canvas => [canvas.width, canvas.height]) };
     });
-    expect(failed.failures).toBe(1); expect(failed.canvases.length).toBeGreaterThanOrEqual(scenario.draw);
+    expect(failed.failures).toBe(1); expect(failed.canvases.length).toBeGreaterThanOrEqual(scenario.crop ? 2 : 1);
     expect(failed.canvases.every(([width, height]) => width === 1 && height === 1)).toBe(true);
     expect(await page.locator('#main-canvas').evaluate(canvas => canvas.toDataURL())).toBe(before);
+    if (scenario.copy === 'thumbnail') {
+      await page.locator('#btn-save-library').click();
+      await expect.poll(() => page.evaluate(async () => (await CaptureStore.listLibraryProjects()).length)).toBe(1);
+      return;
+    }
+    if (scenario.copy === 'export') await page.locator('#export-cancel').click();
     const pending = page.waitForEvent('download'); await page.locator('#' + scenario.action).click();
     const download = await pending; await expect(download.failure()).resolves.toBeNull();
     const filename = await download.path(); expect((await fs.stat(filename)).size).toBeGreaterThan(0);

@@ -1,4 +1,7 @@
 {
+  "librarySaving": {
+    "message": "Enregistrement dans la bibliothèque…"
+  },
   "appName": {
     "message": "Scionos Capture"
   },
@@ -169,6 +172,11 @@
   "captureLoadError": {
     "message": "Aucune capture n’est disponible. Lancez une nouvelle capture depuis l’extension."
   },
+  "projectNotFound": { "message": "Projet introuvable. Il a peut-être été supprimé." },
+  "libraryConflictError": { "message": "Un projet a été modifié ou supprimé. Vérifiez la bibliothèque puis réessayez." },
+  "libraryCorruptError": { "message": "Le projet enregistré est incomplet ou corrompu." },
+  "libraryInvalidInputError": { "message": "Le projet ou ses réglages contiennent des données non valides." },
+  "libraryQuotaExceededError": { "message": "La limite de stockage de la bibliothèque serait dépassée. Augmentez-la ou supprimez des projets." },
   "captureReducedNotice": {
     "message": "Capture réduite à {percent} % pour préserver la stabilité."
   },
@@ -404,7 +412,7 @@
   "helpComposeHeader": { "message": "Organiser la composition" },
   "helpComposeText": { "message": "Ajoutez ou retirez des images, changez leur ordre et assemblez-les verticalement ou horizontalement. Réglez le fond et l’espacement, puis ajoutez un titre, des légendes ou une numérotation des étapes." },
   "helpExportHeader": { "message": "Exporter le document" },
-  "helpExportText": { "message": "Exportez en PNG, JPEG, WebP, HTML, PDF ou Markdown avec images. JPEG et WebP proposent une qualité réglable ; les options PDF règlent la présentation. Dans le panneau Document, choisissez sanitized (défaut : sans requête ni fragment d’URL), none (sans sources) ou full (sources conservées), pour les projets et exports. Les identifiants HTTP(S) sont toujours retirés. L’export de bibliothèque utilise toujours sanitized, même pour les anciens projets." },
+  "helpExportText": { "message": "Exportez en PNG, JPEG, WebP, HTML, PDF ou Markdown avec images. JPEG et WebP proposent une qualité réglable ; les options PDF règlent la présentation. Dans le panneau Document, choisissez sanitized (défaut : sans requête ni fragment d’URL), none (sans sources) ou full (sources conservées), pour les projets et exports. Les identifiants HTTP(S) sont toujours retirés. L’export de bibliothèque utilise toujours sanitized, même pour les anciens projets. Pour rechercher du texte dans les images, décochez « PDF image uniquement », cochez « Reconnaissance locale du texte (OCR) », choisissez la langue du texte (français, anglais, allemand ou espagnol), puis cliquez sur « Télécharger le PDF ». L’impression se fait sans OCR. Désactivé par défaut à chaque ouverture, l’OCR analyse sur l’appareil les pixels visibles après rognage et masquage. Le projet ne conserve pas le texte reconnu." },
   "helpSaveHeader": { "message": "Conserver son travail" },
   "helpSaveText": { "message": "Enregistrez un fichier .scionos v2 ; les projets v1 et v2 restent lisibles, avec annotations v1 aplaties. Les sources retirées à la sauvegarde ne peuvent pas être restaurées en changeant ensuite de mode. L’historique Annuler/Refaire repart à zéro et le texte non vérifié n’est pas rétabli pour la recherche PDF. Le numéro affiché est celui de la version chargée." },
   "helpTitle": {
@@ -449,6 +457,8 @@
   "helpShortcutsHeader": {
     "message": "Raccourcis clavier"
   },
+  "helpShortcutActionHeader": { "message": "Action" },
+  "helpShortcutKeyHeader": { "message": "Raccourci" },
   "helpShortcutActivation": {
     "message": "Activer l’extension / Ouvrir la popup"
   },
@@ -503,6 +513,17 @@
   "captureCancelledError": {
     "message": "Capture annulée."
   },
+  "pdfDownload": { "message": "Télécharger le PDF" },
+  "pdfPrintFallback": { "message": "Imprimer (sans OCR)" },
+  "pdfOcr": { "message": "Reconnaissance locale du texte (OCR)" },
+  "pdfOcrLang": { "message": "Langue du texte" },
+  "pdfOcrProgress": { "message": "OCR : page {page} sur {total}…" },
+  "pdfOcrError": { "message": "Échec de la reconnaissance du texte. Réessayez sans OCR." },
+  "pdfOcrEmpty": { "message": "Aucun texte reconnu dans les images. PDF créé sans couche OCR. Vérifiez la langue du texte." },
+  "pdfOcrLimitError": { "message": "Limite de l’OCR dépassée. Réduisez la composition ou désactivez l’OCR." },
+  "pdfCreateError": { "message": "Impossible de créer le PDF. Réessayez ou utilisez l’impression sans OCR." },
+  "pdfGlyphError": { "message": "Certains caractères ne sont pas pris en charge. Choisissez « PDF image uniquement » ou utilisez l’impression." },
+  "pdfBandError": { "message": "Le texte dépasse l’en-tête ou le pied de page. Raccourcissez-le, choisissez « PDF image uniquement » ou utilisez l’impression." },
   "pdfResourceLimitError": {
     "message": "Le PDF dépasse les limites de ressources. Réduisez la composition, les images ou le texte, puis réessayez."
   },

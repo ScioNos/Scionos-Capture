@@ -1,10 +1,13 @@
 {
   "manifest_version": 3,
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
   "name": "__MSG_appName__",
-  "version": "1.5.4",
+  "version": "1.6.0",
   "default_locale": "fr",
   "description": "__MSG_appDesc__",
-  "minimum_chrome_version": "106",
+  "minimum_chrome_version": "145",
   "icons": {
     "16": "images/icon16.png",
     "48": "images/icon48.png",

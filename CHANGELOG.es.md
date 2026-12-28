@@ -4,9 +4,20 @@
 
 ## [Sin publicar]
 
+## [1.6.0] — En preparación local — sin publicar
+
+- La versión mínima de Chrome pasa de 106 a 145.
+- Descarga directa de PDF desde el editor con PDFKit y la fuente Noto Sans incluidos. Las fuentes indicadas en los encabezados y pies de página pueden abrirse como enlaces. Se mantiene la impresión del navegador sin OCR.
+- OCR local opcional para la descarga directa de PDF: elección de un idioma (francés, inglés, español o alemán), progreso por página y cancelación. Solo se analizan los píxeles finales tras aplicar recortes y máscaras. Las palabras reconocidas pueden contener errores y no se guardan en los proyectos ni en la biblioteca.
+- La casilla de OCR aparece desmarcada al abrir el cuadro de exportación y se desactiva en modo solo imagen. No se añade ninguna capa de texto procedente del DOM. El paquete incluye el motor WebAssembly y los modelos de idiomas. La política de seguridad permite `wasm-unsafe-eval` sin añadir permisos.
+- El texto rechazado sigue siendo editable. Eliminar una anotación al arrastrarla no modifica las demás. El editor indica los guardados en curso y la biblioteca detecta cambios simultáneos en los ajustes y en los proyectos que se van a duplicar.
+- Se comprueba la posición del elemento en cada captura. Se corrigen el recorte por teclado, la paginación PDF y el orden de lectura del OCR bajo un título. El acceso directo HTML permite cancelar. Las páginas consecutivas pueden reutilizar el mismo mapa de bits.
+
 ## [1.5.4] — 2026-12-14
 
 La versión 1.5.4 incluye los cambios de la 1.5.3, [integrados el 9 de diciembre](https://github.com/ScioNos/Scionos-Capture/pull/1) sin publicación independiente.
+
+**1.5.4 — publicada en GitHub.** Release de GitHub: [v1.5.4](https://github.com/ScioNos/Scionos-Capture/releases/tag/v1.5.4). La [ficha pública de Chrome Web Store](https://chromewebstore.google.com/detail/modfkdhgnhbfilpfanjginilabajchbe) muestra la versión 1.5.4, actualizada el 15 de diciembre de 2026.
 
 - Las capturas nativas omiten la extracción de texto y el análisis de hojas de estilo, manteniendo los controles geométricos. Se han actualizado las guías, la política de privacidad y cinco imágenes de la tienda.
 

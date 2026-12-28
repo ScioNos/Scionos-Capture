@@ -152,6 +152,12 @@ async function reconcileStorage() {
     ]);
     const existingIds = new Set(captures.map(record => record.id));
     const mappings = {};
+    // A new tab can expose its editor URL before its TAB context exists.
+    // Keep that live association; a loaded context takes precedence below.
+    for (const tab of tabs) {
+      const id = editorCaptureId(tab);
+      if (id && existingIds.has(id)) mappings[mappingKey(tab.id)] = id;
+    }
     if (contexts) {
       for (const context of contexts) {
         const id = editorCaptureId({ url: context.documentUrl });
@@ -160,10 +166,6 @@ async function reconcileStorage() {
         }
       }
     } else {
-      for (const tab of tabs) {
-        const id = editorCaptureId(tab);
-        if (id && existingIds.has(id)) mappings[mappingKey(tab.id)] = id;
-      }
       const tabsById = new Map(tabs.map(tab => [tab.id, tab]));
       for (const [key, id] of Object.entries(stored)) {
         if (!key.startsWith(TAB_MAPPING_PREFIX) || !existingIds.has(id) || mappings[key]) continue;
@@ -373,7 +375,9 @@ async function appendTransferChunk(message, senderTab) {
     transfer,
     { transferId: transfer.id, index, blob, size: blob.size }
   );
-  await scheduleTransferExpiry(transfer);
+  // The transfer alarm is scheduled at BEGIN. Appending fragments refreshes the
+  // stored expiry, but recreating the alarm for every chunk is unnecessary:
+  // an early alarm rechecks the record and reschedules it to the current expiry.
   return { success: true, nextIndex: transfer.nextIndex };
   });
 }
@@ -387,12 +391,16 @@ async function completeTransfer(message, senderTab) {
   const blob = new Blob(chunks.map(chunk => chunk.blob), { type: 'image/png' });
   if (blob.size !== transfer.expectedBytes) throw new Error('Capture transfer size mismatch.');
   try {
-    const result = await openEditorFromBlob(blob, transfer);
-    await cleanupTransfer(transfer.id);
-    return result;
-  } catch (error) {
-    await cleanupTransfer(transfer.id).catch(() => undefined);
-    throw error;
+    return await openEditorFromBlob(blob, transfer);
+  } finally {
+    // Seule l’ouverture détermine la réponse. En cas de double échec de suppression,
+    // cleanupTransfer laisse en place l’alarme créée pour le dernier fragment.
+    try { await cleanupTransfer(transfer.id); }
+    catch {
+      await cleanupTransfer(transfer.id).catch(error => {
+        console.warn('Nettoyage du transfert différé :', error);
+      });
+    }
   }
   });
 }
@@ -509,6 +517,9 @@ chrome.tabs.onUpdated.addListener(async (tabId, change) => {
   const key = mappingKey(tabId);
   const stored = await chrome.storage.session.get(key);
   const captureId = editorCaptureId({ url: change.url });
+  // The creator already recorded this association. A full scan while the tab is
+  // loading (or closing immediately after ACK) can miss both its URL and context.
+  if (captureId && stored[key] === captureId) return;
   if (stored[key] && stored[key] !== captureId) await chrome.storage.session.remove(key);
   if (stored[key] || captureId) await initializeStorage();
 });

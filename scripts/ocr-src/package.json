@@ -1,0 +1,11 @@
+{
+  "name": "scionos-capture-ocr-build",
+  "private": true,
+  "description": "Offline worker build tools only; not part of the extension.",
+  "devDependencies": {
+    "bmp-js": "0.1.0",
+    "esbuild": "0.28.2",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0"
+  }
+}

@@ -1,13 +1,14 @@
 {
   "name": "scionos-capture",
-  "version": "1.5.4",
+  "version": "1.6.0",
   "private": true,
   "license": "MIT",
   "description": "Extension Manifest V3 de capture d’écran locale pour Chrome et Edge.",
   "scripts": {
     "clean": "node scripts/clean.mjs",
+    "check:ocr": "node scripts/build-ocr.mjs --check",
     "version:sync": "node scripts/update-readme-version.mjs",
-    "check": "node --check background.js && node --check capture-utils.js && node --check capture-content-utils.js && node --check capture-store.js && node --check content-dom.js && node --check content-transfer.js && node --check content-selection.js && node --check content-capture.js && node --check content.js && node --check editor-operations.js && node --check composition-utils.js && node --check composition-export.js && node --check annotation-model.js && node --check editor.js && node --check library.js && node --check help.js && node --check i18n.js && node --check popup.js",
+    "check": "node --check background.js && node --check capture-utils.js && node --check capture-content-utils.js && node --check capture-store.js && node --check content-dom.js && node --check content-transfer.js && node --check content-selection.js && node --check content-capture.js && node --check content.js && node --check editor-operations.js && node --check composition-utils.js && node --check composition-export.js && node --check ocr-layout.js && node --check ocr-local.js && node --check pdf-worker.js && node --check vendor/pdfkit.js && node --check annotation-model.js && node --check editor.js && node --check library.js && node --check help.js && node --check i18n.js && node --check popup.js",
     "lint": "eslint . && html-validate popup.html editor.html library.html help.html",
     "validate": "node scripts/validate-package.mjs",
     "test": "node scripts/test.mjs",
@@ -16,28 +17,29 @@
     "test:native:acquisition": "node scripts/native-acquisition-smoke.mjs",
     "test:performance": "node scripts/performance-smoke.mjs",
     "test:performance:pdf": "node scripts/pdf-performance-smoke.mjs",
+    "test:performance:tiling": "node scripts/pdf-tiling-smoke.mjs",
     "test:performance:resources": "node scripts/resource-memory-smoke.mjs",
     "package": "node scripts/package.mjs",
     "verify:core": "npm run check && npm run lint && npm test && npm run validate && npm run package",
     "verify": "npm run verify:core && npm run test:e2e",
-    "verify:release": "npm run verify && npm run test:native && npm run test:native:acquisition && npm run test:performance && npm run test:performance:pdf"
+    "verify:release": "npm run verify && npm run test:native && npm run test:native:acquisition && npm run test:performance && npm run test:performance:pdf && npm run test:performance:tiling && npm run test:performance:resources"
   },
   "engines": {
-    "node": "^22.22.0 || >=24.8.0"
+    "node": "^22.24.0 || >=24.24.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.66.1",
     "archiver": "^8.0.0",
-    "eslint": "^10.15.0",
-    "fake-indexeddb": "^6.2.8",
-    "html-validate": "^11.22.1",
+    "eslint": "^10.17.0",
+    "fake-indexeddb": "^6.2.9",
+    "html-validate": "^11.30.0",
     "pdfjs-dist": "6.5.438"
   },
   "overrides": {
     "readdir-glob": {
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.27"
     }
   }
 }

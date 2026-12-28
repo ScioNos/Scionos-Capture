@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -65,14 +67,23 @@ export function pngDimensions(buffer) {
 export async function validateMarkdownDocuments(projectRoot = root) {
   const ignored = new Set(['node_modules', '.git', '.codegraph', 'dist', 'del', 'test-results', 'playwright-report', 'coverage']);
   const documents = [];
-  async function visit(directory) {
-    for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
-      const filename = path.join(directory, entry.name);
-      if (entry.isDirectory() && !ignored.has(entry.name)) await visit(filename);
-      else if (entry.isFile() && /\.md$/iu.test(entry.name)) documents.push(filename);
+  let tracked;
+  try {
+    tracked = new Set(execFileSync('git', ['-C', projectRoot, 'ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean));
+  } catch { tracked = undefined; }
+  if (tracked) {
+    // Only tracked documents belong to the delivered project; local ignored studies often link to private artefacts.
+    for (const relative of tracked) if (/\.md$/iu.test(relative)) documents.push(path.join(projectRoot, relative));
+  } else {
+    async function visit(directory) {
+      for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
+        const filename = path.join(directory, entry.name);
+        if (entry.isDirectory() && !ignored.has(entry.name)) await visit(filename);
+        else if (entry.isFile() && /\.md$/iu.test(entry.name)) documents.push(filename);
+      }
     }
+    await visit(projectRoot);
   }
-  await visit(projectRoot);
   const contents = new Map(await Promise.all(documents.map(async file => [file, await fs.readFile(file, 'utf8')])));
   const anchors = new Map();
   for (const [file, content] of contents) {
@@ -110,7 +121,49 @@ export async function validateMarkdownDocuments(projectRoot = root) {
   return { documents: documents.length, links };
 }
 
+// Pin the exact upstream bytes and the accompanying redistribution terms.
+export async function validatePdfAssets(projectRoot = root) {
+  const hashes = {
+    'vendor/pdfkit.js': '73cc52b76a8dfd06f3782cc09026c09e0177772952f28a3e8ea36cff45595e11',
+    'vendor/NotoSans-Regular.ttf': 'b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5',
+    'vendor/NotoSans-LICENSE.txt': '0dab92d0544f7b233403f14b84a663bdbfa746982eda629e7f4f9ffe1b036feb',
+    'vendor/THIRD-PARTY-NOTICES.txt': '03cf06265cd1af1dda432fad3f3cf8299eca4540af11dcc5bc0d0f81f84a909c'
+  };
+  for (const file of ['pdf-worker.js', ...Object.keys(hashes)]) {
+    assert(RELEASE_ZIP_FILES.includes(file), `PDF file missing from release list: ${file}`);
+  }
+  for (const [file, expected] of Object.entries(hashes)) {
+    const bytes = await fs.readFile(path.join(projectRoot, file));
+    assert(createHash('sha256').update(bytes).digest('hex') === expected, `PDF asset SHA-256 mismatch: ${file}`);
+  }
+}
+
+export const OCR_HASHES = Object.freeze({
+  'vendor/ocr/worker.js': 'f29a83c067f3075baeb50fdedc16602990114e9946c4dfa1e74df2b0517a4a6d',
+  'vendor/ocr/core.js': 'e48e2f02ddae3716c8dd24bf41cd290d4efa96892d689cdc4013c2545d63f469',
+  'vendor/ocr/core.wasm': '34e8d50cac216427d86bf397d610fdd9f49492539bbcdfbfccc4eda20c810bea',
+  'vendor/ocr/THIRD-PARTY-NOTICES.txt': 'dc3a7639976f6d640836b5fdb845fc07171f95fbff1aa9c5e92c2399f9f28051',
+  'vendor/ocr/NATIVE-NOTICES.txt': '023bc2fff270eac64cedcd137f60ad464b900bad2825b98a4cd38bb727d7ff10',
+  'vendor/ocr/fra.traineddata': 'ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca',
+  'vendor/ocr/eng.traineddata': '7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2',
+  'vendor/ocr/deu.traineddata': '19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d',
+  'vendor/ocr/spa.traineddata': '6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464'
+});
+
+export async function validateOcrAssets(projectRoot = root) {
+  const hashes = OCR_HASHES;
+  for (const file of ['ocr-layout.js', 'ocr-local.js', ...Object.keys(hashes)]) {
+    assert(RELEASE_ZIP_FILES.includes(file), `OCR file missing from release list: ${file}`);
+  }
+  for (const [file, expected] of Object.entries(hashes)) {
+    const bytes = await fs.readFile(path.join(projectRoot, file));
+    assert(createHash('sha256').update(bytes).digest('hex') === expected, `OCR asset SHA-256 mismatch: ${file}`);
+  }
+}
+
 export async function validatePackage() {
+  await validatePdfAssets();
+  await validateOcrAssets();
   const manifest = await readJson('manifest.json');
   const packageJson = await readJson('package.json');
   const packageLock = await readJson('package-lock.json');
@@ -141,6 +194,8 @@ export async function validatePackage() {
     manifest.action.default_icon,
     'editor.html', 'help.html', 'capture-utils.js', 'capture-content-utils.js', 'capture-store.js', 'content-dom.js', 'content-transfer.js', 'content-capture.js', 'content.js', 'editor-operations.js', 'composition-utils.js', 'composition-export.js', 'annotation-model.js', 'editor.js', 'library.html', 'library.js', 'help.js', 'i18n.js', 'popup.js'
   ];
+  // The CI/release OCR reproduction reads these inputs before checking the worker.
+  const ocrBuildInputs = ['scripts/ocr-src/package.json', 'scripts/ocr-src/package-lock.json', 'scripts/ocr-src/tessdata-LICENSE.txt', 'scripts/ocr-src/worker.mjs', 'scripts/ocr-src/confidence.mjs'];
   await Promise.all(referencedFiles.map(async relativePath => {
     const stat = await fs.stat(path.join(root, relativePath));
     assert(stat.isFile(), `Referenced file is missing: ${relativePath}`);
@@ -149,6 +204,12 @@ export async function validatePackage() {
     const stat = await fs.stat(path.join(root, relativePath));
     assert(stat.isFile(), `Release ZIP file is missing: ${relativePath}`);
   }));
+  await Promise.all(ocrBuildInputs.map(async relativePath => {
+    const stat = await fs.stat(path.join(root, relativePath));
+    assert(stat.isFile(), `OCR build input is missing: ${relativePath}`);
+  }));
+  const ocrBuildLock = JSON.parse(await fs.readFile(path.join(root, 'scripts/ocr-src/package-lock.json'), 'utf8'));
+  assert(ocrBuildLock.lockfileVersion === 3 && ocrBuildLock.packages?.['']?.devDependencies?.['tesseract.js'] === '7.0.0', 'OCR build lockfile is incomplete or unpinned');
 
   for (const size of [16, 48, 128]) {
     const dimensions = pngDimensions(await fs.readFile(path.join(root, `images/icon${size}.png`)));

@@ -1,6 +1,6 @@
 Mit Scionos Capture kannst du Webseiten aufnehmen, Bilder annotieren und Dokumente lokal erstellen. Du benötigst kein Konto. Aufnahmen werden auf deinem Gerät verarbeitet und nicht an einen Verarbeitungsserver gesendet.
 
-Version 1.5.4 prüft während der Aufnahme, ob Tab und Seite gleich bleiben. Mit der Esc-Taste kannst du einen laufenden Export abbrechen.
+Neu in Version 1.6.0: Lade PDFs direkt herunter, mit oder ohne lokale Texterkennung. Drücke Esc, um den Vorgang abzubrechen. Version 1.6.0 erfordert Chrome 145 oder höher.
 
 FÜNF AUFNAHMEMODI
 Wähle den sichtbaren Bereich, eine Auswahl, einen Scrollbereich, die ganze Seite oder ein Element. Passe die Grenzen vor dem Bestätigen einer Auswahl an. Eine abbrechbare Verzögerung gibt dir Zeit, ein Menü oder einen vorübergehenden Seitenzustand vorzubereiten. Interne Browserseiten und Erweiterungsstores sind geschützt und können nicht aufgenommen werden.
@@ -12,7 +12,11 @@ ARBEIT FORTSETZEN
 Speichere ein portables .scionos-Projekt, um es später erneut zu öffnen. Unterstützte Annotationen bleiben bearbeitbar; Masken und Zuschnitte werden beim Speichern dauerhaft angewendet. In der lokalen Bibliothek kannst du Projekte suchen, umbenennen, duplizieren und löschen. Speicherkontingent und Aufbewahrungsdauer sind einstellbar, auch ohne Ablaufdatum.
 
 EXPORTIEREN UND TEILEN
-Speichere ein PNG-, JPEG- oder WebP-Bild, einen HTML-Bericht oder ein Markdown-ZIP-Archiv. Für ein PDF wählst du Ränder, Ausrichtung und Seitennummerierung und öffnest den Druckdialog des Browsers. Titel und Bildunterschriften können durchsuchbar bleiben. „PDF nur als Bild“ wandelt auch diese Angaben in Pixel um. Der Text der aufgenommenen Seite bleibt im Bild, ohne eigene Textebene oder optische Zeichenerkennung (OCR).
+Speichere ein PNG-, JPEG- oder WebP-Bild, einen HTML-Bericht oder ein Markdown-ZIP-Archiv. Lege Papierformat, Ränder und Seitennummerierung fest und wähle „PDF herunterladen“ oder „Drucken (ohne OCR)“.
+
+Im Standardmodus können Titel, Bildunterschriften sowie Kopf- und Fußzeilen durchsuchbar bleiben. Für Text in Bildern aktiviere die OCR für diesen Export und wähle Französisch, Englisch, Deutsch oder Spanisch. Die standardmäßig ausgeschaltete Erkennung läuft nach Zuschnitt und Maskierung auf deinem Gerät. Erkannter Text wird im PDF gespeichert, nicht im Projekt. „PDF nur als Bild“ deaktiviert die OCR und erzeugt ein PDF ohne Textebene und aktive Links.
+
+Bei verrauschten Bildern kann die OCR besonders lange dauern und Fehler machen. Auswahl und Kopieren hängen vom PDF-Programm ab.
 
 DATENSCHUTZ UND GRENZEN
 Wähle eine Quellenrichtlinie: sanitized entfernt URL-Abfragen und Fragmente; none entfernt Quellen und Links; full behält URLs ohne eingebettete Zugangsdaten. Bibliotheksexporte verwenden sanitized. URL-Pfade, Bilder, Titel und Bildunterschriften können weiterhin sensible Informationen enthalten: Prüfe das Ergebnis vor dem Teilen. Unschärfe ist ein visueller Effekt und ersetzt keine deckende Maske.

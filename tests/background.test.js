@@ -251,8 +251,7 @@ test('library expiry failure schedules a retry and leaves temporary capture clea
   assert.equal(h.alarms.has('library-project-expiry'), false);
 });
 
-test('service worker persists a chunked PNG, opens the editor, keeps it after acknowledgement until the editor closes', async () => {
-  const harness = await createHarness();
+async function transferTestPng(harness) {
   const sender = { id: 'test-extension', tab: { id: 7, windowId: 3 }, url: 'https://example.com/page' };
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
   const begin = await send(harness.messageEvent.listener, {
@@ -265,6 +264,30 @@ test('service worker persists a chunked PNG, opens the editor, keeps it after ac
   }, sender);
   assert.equal(append.nextIndex, 1);
   const complete = await send(harness.messageEvent.listener, { action: 'COMPLETE_CAPTURE_TRANSFER', transferId: begin.transferId }, sender);
+  return { transferId: begin.transferId, complete };
+}
+
+test('an opening editor keeps its tab mapping before getContexts exposes its document', async () => {
+  const h = await createHarness();
+  const { complete } = await transferTestPng(h);
+  const { captureId } = complete;
+  const tab = [...h.tabs.values()].find(item => item.url?.endsWith(captureId));
+  h.chrome.runtime.getContexts = async () => [];
+  // On Edge the new editor can close before a full tab scan observes its URL.
+  h.tabs.set(tab.id, { id: tab.id, windowId: 3 });
+  await h.chrome.tabs.onUpdated.listener(tab.id, { url: tab.url });
+  const ack = await send(h.messageEvent.listener, { action: 'ACK_CAPTURE_LOADED', captureId }, {
+    id: 'test-extension', tab: { ...tab, windowId: 3 }, url: tab.url
+  });
+  assert.equal(ack.success, true);
+  await h.chrome.tabs.remove(tab.id);
+  assert.equal(await CaptureStore.getCapture(captureId), undefined);
+  assert.equal(h.sessionValues[`capture-tab:${tab.id}`], undefined);
+});
+
+test('service worker persists a chunked PNG, opens the editor, keeps it after acknowledgement until the editor closes', async () => {
+  const harness = await createHarness();
+  const { complete } = await transferTestPng(harness);
   assert.equal(complete.success, true);
   assert.equal((await CaptureStore.getCapture(complete.captureId)).title, 'Test');
   const mapping = Object.entries(harness.sessionValues).find(([, value]) => value === complete.captureId);
@@ -279,6 +302,50 @@ test('service worker persists a chunked PNG, opens the editor, keeps it after ac
   await harness.chrome.tabs.remove(editorTabId);
   assert.equal(await CaptureStore.getCapture(complete.captureId), undefined);
   assert.equal(harness.sessionValues[mapping[0]], undefined);
+});
+
+for (const failures of [1, 2]) {
+  test(`le nettoyage des fragments échoue ${failures} fois sans invalider l’ouverture de l’éditeur`, async () => {
+    let attempts = 0;
+    const harness = await createHarness({ ...CaptureStore, async deleteTransfer(id) {
+      if (++attempts <= failures) throw new Error('Suppression temporairement indisponible');
+      return CaptureStore.deleteTransfer(id);
+    } });
+    const { transferId, complete } = await transferTestPng(harness);
+    const alarmName = 'capture-transfer-expiry:' + transferId;
+    assert.equal(complete.success, true);
+    assert.equal(attempts, 2);
+    const editors = [...harness.tabs.values()].filter(tab => tab.url?.includes('editor.html?capture='));
+    assert.equal(editors.length, 1);
+    assert.equal(harness.sessionValues['capture-tab:' + editors[0].id], complete.captureId);
+    assert.ok(await CaptureStore.getCapture(complete.captureId));
+    if (failures === 2) {
+      const transfer = await CaptureStore.getTransfer(transferId);
+      // The alarm is created at BEGIN, not recreated for each fragment; an early
+      // alarm rechecks the record and reschedules it to the refreshed expiry.
+      assert.ok(harness.alarms.get(alarmName).when <= transfer.expiresAt);
+      assert.equal((await CaptureStore.listTransferChunks(transferId)).length, 1);
+      await CaptureStore.putTransfer({ ...transfer, expiresAt: Date.now() - 1 });
+      harness.alarms.delete(alarmName);
+      await harness.chrome.alarms.onAlarm.listener({ name: alarmName });
+    }
+    assert.equal(harness.alarms.has(alarmName), false);
+    assert.equal(await CaptureStore.getTransfer(transferId), undefined);
+    assert.deepEqual(await CaptureStore.listTransferChunks(transferId), []);
+    await harness.chrome.tabs.remove(editors[0].id);
+  });
+}
+
+test('une erreur d’ouverture reste un échec même si le nettoyage échoue aussi', async () => {
+  const harness = await createHarness({ ...CaptureStore, async deleteTransfer() {
+    throw new Error('Suppression indisponible');
+  } });
+  harness.chrome.tabs.create = async () => { throw new Error('Ouverture impossible'); };
+  const { transferId, complete } = await transferTestPng(harness);
+  assert.equal(complete.success, false);
+  assert.equal(complete.error, 'Ouverture impossible');
+  assert.equal(harness.tabs.size, 1);
+  await CaptureStore.deleteTransfer(transferId);
 });
 
 test('service worker bounds transfer text metadata and strips invalid entries', async () => {

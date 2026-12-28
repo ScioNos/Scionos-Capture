@@ -4,9 +4,20 @@
 
 ## [Unveröffentlicht]
 
+## [1.6.0] — Lokal in Vorbereitung — unveröffentlicht
+
+- Die Mindestversion von Chrome steigt von 106 auf 145.
+- Direkter PDF-Download im Editor mit integriertem PDFKit und der mitgelieferten Schrift Noto Sans. Quellen in Kopf- und Fußzeilen können anklickbar sein. Der Browserdruck bleibt ohne OCR verfügbar.
+- Optionale lokale Texterkennung (OCR) für den direkten PDF-Download mit Sprachauswahl (Französisch, Englisch, Spanisch oder Deutsch), Fortschrittsanzeige pro Seite und Abbruchmöglichkeit. Nur die Bildpunkte nach Zuschnitt und Maskierung werden ausgewertet. Erkannte Wörter können fehlerhaft sein und werden weder im Projekt noch in der Bibliothek gespeichert.
+- Beim Öffnen des Exportdialogs ist die OCR ausgeschaltet, im reinen Bildmodus ist sie gesperrt. Es wird keine Textebene aus dem DOM übernommen. Das Paket enthält die WebAssembly-Engine und die Sprachmodelle. Die Sicherheitsrichtlinie erlaubt `wasm-unsafe-eval` ohne zusätzliche Berechtigungen.
+- Abgelehnter Text bleibt bearbeitbar. Beim Löschen einer Anmerkung während des Ziehens bleiben die übrigen erhalten. Der Editor zeigt laufende Speichervorgänge an. Die Bibliothek erkennt gleichzeitige Änderungen an Einstellungen und an Projekten, die dupliziert werden.
+- Die Position des Elements wird bei jeder Aufnahme geprüft. Zuschnitt per Tastatur, PDF-Seitenumbrüche und OCR-Lesereihenfolge unter einer Überschrift wurden korrigiert. Auch der HTML-Schnellexport lässt sich abbrechen. Aufeinanderfolgende Seiten können dieselbe Bitmap wiederverwenden.
+
 ## [1.5.4] — 2026-12-14
 
 Version 1.5.4 enthält die [am 9. Dezember übernommenen Änderungen](https://github.com/ScioNos/Scionos-Capture/pull/1) aus 1.5.3, die nicht separat veröffentlicht wurde.
+
+**1.5.4 — auf GitHub veröffentlicht.** GitHub-Release: [v1.5.4](https://github.com/ScioNos/Scionos-Capture/releases/tag/v1.5.4). Der [öffentliche Chrome-Web-Store-Eintrag](https://chromewebstore.google.com/detail/modfkdhgnhbfilpfanjginilabajchbe) zeigt Version 1.5.4, aktualisiert am 15. Dezember 2026.
 
 - Native Aufnahmen überspringen Textextraktion und Stylesheet-Analyse. Die Geometrieprüfung bleibt aktiv. Anleitungen, Datenschutzerklärung und fünf Store-Bilder wurden aktualisiert.
 

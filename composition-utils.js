@@ -103,14 +103,16 @@
     for (const paragraph of value.replace(/\r\n?/gu, '\n').split('\n')) {
       const chars = Array.from(paragraph);
       if (!chars.length) { lines.push(''); continue; }
-      while (chars.length) {
-        let end = Math.min(capacity, chars.length);
+      let start = 0;
+      while (start < chars.length) {
+        let end = Math.min(start + capacity, chars.length);
         if (end < chars.length) {
-          const space = chars.slice(0, end + 1).lastIndexOf(' ');
-          if (space > 0) end = space;
+          const space = chars.slice(start, end + 1).lastIndexOf(' ');
+          if (space > 0) end = start + space;
         }
-        lines.push(chars.splice(0, end).join(''));
-        if (chars[0] === ' ') chars.shift();
+        lines.push(chars.slice(start, end).join(''));
+        start = end;
+        if (chars[start] === ' ') start += 1;
       }
     }
     return lines;
@@ -301,13 +303,24 @@
     if (covered !== directoryOffset) fail('Unexpected ZIP local data');
     return entries;
   }
-  // Validate PNG structure, chunk CRCs and the complete decompressed scanline stream.
-  // Only rendering chunks survive export; text, EXIF, thumbnails and other metadata do not.
-  async function cleanPng(bytes) {
+  // La signature et le premier bloc IHDR ont une taille fixe (8 + 25 octets).
+  function readPngHeader(bytes) {
     if (bytes.length > LIMITS.imageBytes || bytes.length < 57 || ![137,80,78,71,13,10,26,10].every((byte, i) => bytes[i] === byte)) fail('Invalid PNG image');
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const chunks = [bytes.subarray(0, 8)], idat = [];
-    let p = 8, width, height, depth, color, interlace, ended = false, seenData = false, closedData = false, palette = false, transparent = false;
+    if (view.getUint32(8) !== 13 || String.fromCharCode(...bytes.subarray(12, 16)) !== 'IHDR') fail('Invalid PNG IHDR');
+    if (crc32(bytes.subarray(12, 29)) !== view.getUint32(29)) fail('PNG CRC mismatch');
+    const width = view.getUint32(16), height = view.getUint32(20), depth = bytes[24], color = bytes[25], interlace = bytes[28];
+    if (!width || !height || width > LIMITS.imageDimension || height > LIMITS.imageDimension || width * height > LIMITS.imagePixels || !({ 0:[1,2,4,8,16], 2:[8,16], 3:[1,2,4,8], 4:[8,16], 6:[8,16] }[color] || []).includes(depth) || bytes[26] || bytes[27] || interlace > 1) fail('Invalid PNG dimensions/encoding');
+    return { view, width, height, depth, color, interlace };
+  }
+  async function cleanPng(bytes) {
+    return cleanPngBody(bytes, readPngHeader(bytes));
+  }
+  // Validate PNG structure, chunk CRCs and the complete decompressed scanline stream.
+  // Only rendering chunks survive export; text, EXIF, thumbnails and other metadata do not.
+  async function cleanPngBody(bytes, { view, width, height, depth, color, interlace }) {
+    const chunks = [bytes.subarray(0, 33)], idat = [];
+    let p = 33, ended = false, seenData = false, closedData = false, palette = false, transparent = false;
     while (p < bytes.length) {
       if (p + 12 > bytes.length) fail('Truncated PNG');
       const size = view.getUint32(p), finish = p + 12 + size;
@@ -316,12 +329,8 @@
       if (!kindBytes.every(byte => byte >= 65 && byte <= 90 || byte >= 97 && byte <= 122) || (kindBytes[2] & 32)) fail('Invalid PNG chunk type');
       const kind = String.fromCharCode(...kindBytes);
       if (crc32(bytes.subarray(p + 4, finish - 4)) !== view.getUint32(finish - 4)) fail('PNG CRC mismatch');
-      if (p === 8 && kind !== 'IHDR') fail('Missing PNG IHDR');
-      if (kind === 'IHDR') {
-        if (p !== 8 || size !== 13) fail('Invalid PNG IHDR');
-        width = view.getUint32(p + 8); height = view.getUint32(p + 12); depth = bytes[p + 16]; color = bytes[p + 17]; interlace = bytes[p + 20];
-        if (!width || !height || width > LIMITS.imageDimension || height > LIMITS.imageDimension || width * height > LIMITS.imagePixels || !({ 0:[1,2,4,8,16], 2:[8,16], 3:[1,2,4,8], 4:[8,16], 6:[8,16] }[color] || []).includes(depth) || bytes[p + 18] || bytes[p + 19] || interlace > 1) fail('Invalid PNG dimensions/encoding');
-      } else if (kind === 'PLTE') {
+      if (kind === 'IHDR') fail('Invalid PNG IHDR');
+      if (kind === 'PLTE') {
         if (palette || transparent || seenData || !size || size % 3 || size > 768 || [0,4].includes(color) || color === 3 && size / 3 > 2 ** depth) fail('Invalid PNG palette');
         palette = size / 3;
       } else if (kind === 'tRNS') {
@@ -342,7 +351,7 @@
         ended = true;
       } else if (!(kindBytes[0] & 32)) fail('Unknown critical PNG chunk');
       if (seenData && kind !== 'IDAT') closedData = true;
-      if (['IHDR','PLTE','tRNS','IDAT','IEND'].includes(kind)) chunks.push(bytes.subarray(p, finish));
+      if (['PLTE','tRNS','IDAT','IEND'].includes(kind)) chunks.push(bytes.subarray(p, finish));
       p = finish;
     }
     if (!ended) fail('Missing PNG IEND');
@@ -359,16 +368,19 @@
     if (expected > LIMITS.uncompressedBytes) fail('PNG decompressed limit exceeded');
     if (typeof globalThis.DecompressionStream === 'undefined') fail('PNG validation requires DecompressionStream');
     const reader = new Blob(idat).stream().pipeThrough(new globalThis.DecompressionStream('deflate')).getReader();
-    let received = 0, passIndex = 0, rowIndex = 0, column = 0;
+    let received = 0, passIndex = 0, rowIndex = 0, nextFilter = 0;
     try {
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
         if (received + value.length > expected) fail('PNG decompressed size mismatch');
-        for (const byte of value) {
-          if (column === 0 && byte > 4) fail('Invalid PNG scanline filter');
-          column++;
-          if (column === rows[passIndex].stride) { column = 0; rowIndex++; if (rowIndex === rows[passIndex].count) { passIndex++; rowIndex = 0; } }
+        // Only the first byte of each scanline is a filter. Use absolute offsets
+        // so a row can cross stream chunks, including at an Adam7 pass boundary.
+        while (nextFilter < received + value.length) {
+          if (value[nextFilter - received] > 4) fail('Invalid PNG scanline filter');
+          const pass = rows[passIndex];
+          nextFilter += pass.stride;
+          if (++rowIndex === pass.count) { passIndex++; rowIndex = 0; }
         }
         received += value.length;
       }
@@ -546,7 +558,7 @@
     if (manifestBytes.length > LIMITS.manifestBytes) fail('Manifest size limit exceeded');
     return new Blob([encodeZip([{ name: 'manifest.json', data: manifestBytes }, ...entries])], { type: 'application/x-scionos-project' });
   }
-  async function readProject(blob) {
+  async function readProject(blob, maxPixels = Infinity) {
     if (!(blob instanceof Blob) || blob.size > LIMITS.zipBytes) fail('Invalid project blob');
     const entries = decodeZip(new Uint8Array(await blob.arrayBuffer()));
     const files = new Map(entries.map(entry => [entry.name, entry.data]));
@@ -558,9 +570,9 @@
     if (![1, 2].includes(manifest.schemaVersion)) fail('Unsupported project schemaVersion');
     if (!Array.isArray(manifest.items) || !manifest.items.length || manifest.items.length > LIMITS.images || entries.length !== manifest.items.length + 1) fail('Invalid project images count');
     const settings = normalizeSettings(manifest.settings), exportSettings = normalizeExportSettings(manifest.exportSettings), title = text(manifest.title, 1000, 'project title');
-    const ids = new Set(), paths = new Set(), items = [];
-    const annotationBudget = { annotations: 0, points: 0 };
-    let total = 0;
+    const ids = new Set(), paths = new Set(), pending = [];
+    let total = 0, pixels = 0;
+    // Contrôler tous les IHDR avant de décompresser le premier PNG.
     for (const item of manifest.items) {
       const meta = metadata(item);
       if (ids.has(meta.id)) fail('Duplicate item id');
@@ -571,15 +583,27 @@
       if (!bytes || !bytes.length || bytes.length > LIMITS.imageBytes) fail('Missing or oversized image');
       total += bytes.length;
       if (total > LIMITS.totalImageBytes) fail('Project images limit exceeded');
-      const png = await cleanPng(bytes);
-      if (item.width !== png.width || item.height !== png.height) fail('PNG/manifest dimensions mismatch');
+      const header = readPngHeader(bytes);
+      pixels += header.width * header.height;
+      if (pixels > maxPixels) {
+        const error = new Error('Project pixel limit exceeded');
+        error.code = 'PROJECT_PIXEL_LIMIT';
+        throw error;
+      }
+      if (item.width !== header.width || item.height !== header.height) fail('PNG/manifest dimensions mismatch');
+      pending.push({ item, meta, bytes, header });
+    }
+    const items = [], annotationBudget = { annotations: 0, points: 0 };
+    for (const { item, meta, bytes, header } of pending) {
+      const png = await cleanPngBody(bytes, header);
       const annotations = manifest.schemaVersion === 1 ? [] : normalizeAnnotations(item.annotations, png.width, png.height, annotationBudget);
       items.push({ ...meta, width: png.width, height: png.height, bytes: png.bytes, annotations });
     }
     return { title, settings, exportSettings, items };
   }
-  async function decodeProject(blob) {
-    const document = await readProject(blob);
+  async function decodeProject(blob, { maxPixels } = {}) {
+    if (maxPixels !== undefined && (!Number.isSafeInteger(maxPixels) || maxPixels < 0)) fail('Invalid project pixel budget');
+    const document = await readProject(blob, maxPixels);
     // Return a fresh allowlisted model. No text layer, history, originals, or unknown fields.
     return { ...document, items: document.items.map(({ bytes, ...item }) => ({ ...item, blob: new Blob([bytes], { type: 'image/png' }) })) };
   }
