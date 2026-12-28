@@ -213,7 +213,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (drag.moved && drag.preview && operations[drag.index] === drag.target) {
       const candidate = operations.map((operation, index) => index === drag.index ? drag.preview : operation);
       if (allowOperations(candidate)) {
-        recordAnnotationHistory();
         operations[drag.index] = drag.preview;
         rebuildCommittedSurface();
         markPixelsDirty();
@@ -1480,14 +1479,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       const model = globalThis.ScionosAnnotationModel;
       const next = annotationDrag.handle ? model.resize(annotationDrag.original, annotationDrag.handle, point, { context }) : model.move(annotationDrag.original, deltaX, deltaY);
       if (!annotationDrag.moved && Math.hypot(deltaX, deltaY) > 0.5) {
+        const candidate = operations.map((operation, index) => index === annotationDrag.index ? next : operation);
+        if (!allowOperations(candidate)) return;
         annotationDrag.moved = true;
+        recordAnnotationHistory();
         // Render the committed surface once without the moved annotation; previews draw on top.
         rebuildCommittedSurface();
       }
       if (annotationDrag.moved) {
         // Budget admission and history commit happen once on release, not on every pointermove.
         annotationDrag.preview = next;
-        scheduleRender();
+        // Draw synchronously: observers read the canvas right after a pointermove.
+        renderCanvas();
       }
       return;
     }

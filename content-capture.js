@@ -115,8 +115,7 @@
         root.style.setProperty('scroll-behavior', 'auto');
         restoreMotion = suspendPageMotion();
         progress = createProgressIndicator();
-        // Full page always captures the document, even when an inner app container is the scrollable surface.
-        surface = getDocumentScrollSurface();
+        surface = findScrollSurface();
         originalPosition = surface.getPosition();
 
         for (let attempt = 0; attempt < 2; attempt += 1) {

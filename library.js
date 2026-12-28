@@ -256,8 +256,8 @@
     chrome.runtime.onMessage.addListener((message, sender) => {
       if (message?.action !== 'LIBRARY_PROJECTS_CHANGED' ||
           sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL('/'))) return;
-      // Project changes refresh cards too; only a settings change rebases untouched settings fields.
-      void refresh(message.settingsChanged === true).catch(error => console.warn('Library refresh failed:', error));
+      // Project changes refresh cards; settings drafts keep their conflict handling.
+      void refresh().catch(error => console.warn('Library refresh failed:', error));
     });
     byId('save-preferences').addEventListener('click', () => {
       const quota = Number(byId('budget-mib').value);
