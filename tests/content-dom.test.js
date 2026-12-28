@@ -91,6 +91,19 @@ test('anchored manager reevaluates fixed and sticky styles for every prepare', (
   assert.equal(h.reads().style, 3);
 });
 
+test('anchored manager scans positioned candidates once per capture attempt', () => {
+  const h = extractionHarness({ diagnostics: true });
+  let queries = 0;
+  h.context.document.querySelectorAll = () => { queries += 1; return [h.parent]; };
+  const manager = h.dom.createAnchoredElementManager(h.surface);
+  manager.prepare();
+  manager.prepare(1, 2);
+  manager.prepare(2, 3);
+  assert.equal(queries, 1, 'the full DOM is enumerated only once');
+  assert.equal(h.context.__scionosDiagnostics.filter(entry => entry.stage === 'anchored:end').at(-1).elements, 1);
+  manager.dispose();
+});
+
 test('diagnostics are opt-in, bounded, paired and contain only counts and timings', () => {
   const disabled = extractionHarness();
   disabled.extract();

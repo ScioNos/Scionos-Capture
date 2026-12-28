@@ -74,6 +74,19 @@ test('returns stored captures and drops them on deletion', async () => {
   assert.equal(await CaptureStore.getCapture(id), undefined);
 });
 
+test('capture listings expose only reconciliation metadata, never image blobs', async () => {
+  const id = 'metadata-only-' + Date.now();
+  const createdAt = Date.now();
+  const blob = new Blob([new Uint8Array(4096)], { type: 'image/png' });
+  await CaptureStore.putCapture({ id, title: 'Secret title', blob, createdAt, expiresAt: createdAt + 60000 });
+  const listed = (await CaptureStore.listCaptures()).find(item => item.id === id);
+  assert.deepEqual(Object.keys(listed).sort(), ['createdAt', 'expiresAt', 'id']);
+  assert.equal(Object.hasOwn(listed, 'blob'), false);
+  assert.equal((await CaptureStore.getCapture(id)).blob.size, 4096);
+  await CaptureStore.deleteCapture(id);
+  assert.equal((await CaptureStore.listCaptures()).some(item => item.id === id), false);
+});
+
 test('keeps multiple captures readable without retaining a local record cache', async () => {
   const ids = [];
   for (let i = 0; i < 8; i += 1) {

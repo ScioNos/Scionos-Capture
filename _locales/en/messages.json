@@ -172,6 +172,11 @@
   "captureLoadError": {
     "message": "No capture is available. Start a new capture from the extension."
   },
+  "projectNotFound": { "message": "Project not found. It may have been deleted." },
+  "libraryConflictError": { "message": "A project was changed or deleted. Check the library and try again." },
+  "libraryCorruptError": { "message": "The saved project is incomplete or corrupted." },
+  "libraryInvalidInputError": { "message": "The project or its settings contain invalid data." },
+  "libraryQuotaExceededError": { "message": "The library storage limit would be exceeded. Increase it or delete projects." },
   "captureReducedNotice": {
     "message": "Capture reduced to {percent}% to preserve stability."
   },
@@ -452,6 +457,8 @@
   "helpShortcutsHeader": {
     "message": "Keyboard Shortcuts"
   },
+  "helpShortcutActionHeader": { "message": "Action" },
+  "helpShortcutKeyHeader": { "message": "Shortcut" },
   "helpShortcutActivation": {
     "message": "Activate extension / Open popup"
   },

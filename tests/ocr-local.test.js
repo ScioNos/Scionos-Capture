@@ -35,6 +35,17 @@ test('OCR layer uses final page coordinates and excludes words outside image pix
   ]);
 });
 
+test('OCR accepts words up to the worker limit and drops longer tokens consistently', async () => {
+  const makeFake = text => ({ send: async () => ({ words: [{ text, x: 10, y: 10, w: 80, h: 30, confidence: 90 }], wasm: 1 }), close() {} });
+  const run = async text => {
+    const [result] = await ocr.recognize({ lang: 'fra', pages: [page], images, open: () => makeFake(text),
+      slice: async () => ({ width: 800, height: 400 }), check() {} });
+    return result.words.map(word => word.text);
+  };
+  assert.deepEqual(await run('a'.repeat(512)), ['a'.repeat(512)]);
+  assert.deepEqual(await run('a'.repeat(513)), []);
+});
+
 test('un mot entre les images ou à cheval sur leur bord ne crée pas une colonne parasite', async () => {
   const regions = [
     { imageX: 0, imageY: 0, imageWidth: 200, imageHeight: 400 },

@@ -2,6 +2,8 @@
 (function registerLocalOcr(root) {
   'use strict';
   const MAX_SIDE = 12000, MAX_PIXELS = 6000000, MAX_WORDS = 50000;
+  // Must match the worker token guard (scripts/ocr-src/worker.mjs).
+  const MAX_WORD_LENGTH = 512;
   const MAX_WORD_BYTES = 4 * 1024 * 1024;
   function failure(limit = false) {
     return Object.assign(new Error('Local OCR failed.'), { code: limit ? 'PDF_OCR_LIMIT' : 'PDF_OCR' });
@@ -16,7 +18,7 @@
       if (!word) continue;
       const { x, y, w, h, text } = word;
       if (![x, y, w, h].every(Number.isFinite) || x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > width || y + h > height) continue;
-      if (typeof text !== 'string' || !text.trim() || text.length > 256 || /[\p{Cc}\p{Cf}]/u.test(text)) continue;
+      if (typeof text !== 'string' || !text.trim() || text.length > MAX_WORD_LENGTH || /[\p{Cc}\p{Cf}]/u.test(text)) continue;
       // Map the rounded PNG back to the composition. Require containment in ONE
       // image: headings, captions, page furniture and inter-image gaps are not OCR.
       const left = page.sourceX + x * px, top = page.sourceY + y * py;

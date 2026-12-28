@@ -172,6 +172,11 @@
   "captureLoadError": {
     "message": "Keine Aufnahme verfügbar. Starten Sie eine neue Aufnahme über die Erweiterung."
   },
+  "projectNotFound": { "message": "Projekt nicht gefunden. Es wurde möglicherweise gelöscht." },
+  "libraryConflictError": { "message": "Ein Projekt wurde geändert oder gelöscht. Prüfen Sie die Bibliothek und versuchen Sie es erneut." },
+  "libraryCorruptError": { "message": "Das gespeicherte Projekt ist unvollständig oder beschädigt." },
+  "libraryInvalidInputError": { "message": "Das Projekt oder seine Einstellungen enthalten ungültige Daten." },
+  "libraryQuotaExceededError": { "message": "Das Speicherlimit der Bibliothek würde überschritten. Erhöhen Sie es oder löschen Sie Projekte." },
   "captureReducedNotice": {
     "message": "Aufnahme wurde für mehr Stabilität auf {percent}% verkleinert."
   },
@@ -452,6 +457,8 @@
   "helpShortcutsHeader": {
     "message": "Tastenkombinationen"
   },
+  "helpShortcutActionHeader": { "message": "Aktion" },
+  "helpShortcutKeyHeader": { "message": "Tastenkürzel" },
   "helpShortcutActivation": {
     "message": "Erweiterung aktivieren / Popup öffnen"
   },

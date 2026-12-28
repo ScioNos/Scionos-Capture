@@ -140,6 +140,12 @@
       active.focus();
     }
 
+    function focusOption(index) {
+      const next = (index + options.length) % options.length;
+      options.forEach((option, position) => option.setAttribute('tabindex', position === next ? '0' : '-1'));
+      options[next].focus();
+    }
+
     function update() {
       flag.src = `images/flags/${currentLang}.svg`;
       flag.alt = '';
@@ -152,12 +158,20 @@
         const selected = option.dataset.languageMode === currentMode;
         option.setAttribute('aria-checked', String(selected));
         option.querySelector('.language-check').textContent = selected ? '✓' : '';
+        option.setAttribute('tabindex', selected ? '0' : '-1');
       });
     }
 
     button.addEventListener('click', () => {
       if (menu.hidden) openMenu();
       else closeMenu({ restoreFocus: true });
+    });
+
+    button.addEventListener('keydown', event => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        openMenu();
+      }
     });
 
     options.forEach(option => {
@@ -170,7 +184,13 @@
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
           const offset = event.key === 'ArrowDown' ? 1 : -1;
-          options[(currentIndex + offset + options.length) % options.length].focus();
+          focusOption(currentIndex + offset);
+        } else if (event.key === 'Home' || event.key === 'End') {
+          event.preventDefault();
+          focusOption(event.key === 'Home' ? 0 : options.length - 1);
+        } else if (event.key === 'Tab') {
+          event.preventDefault();
+          closeMenu({ restoreFocus: true });
         } else if (event.key === 'Escape') {
           event.preventDefault();
           closeMenu({ restoreFocus: true });

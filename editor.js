@@ -171,10 +171,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
   const extraLabels = { fr: { imageOnly: 'PDF image uniquement', fit: 'Ajuster à la largeur', source: 'Source', date: 'Date', pagination: 'Pagination' }, en: { imageOnly: 'Image-only PDF', fit: 'Fit to width', source: 'Source', date: 'Date', pagination: 'Page numbers' }, es: { imageOnly: 'PDF solo imagen', fit: 'Ajustar al ancho', source: 'Fuente', date: 'Fecha', pagination: 'Paginación' }, de: { imageOnly: 'PDF nur als Bild', fit: 'An Breite anpassen', source: 'Quelle', date: 'Datum', pagination: 'Seitennummern' } };
   const projectLabels = {
-    fr: { projectNotice: 'Le projet conserve les pixels et la composition. Les annotations sont aplaties ; leur historique n’est pas conservé après réouverture.', reduceBefore: 'La composition dépasse les limites d’une image exportable. Elle sera réduite de {from} à {to} pixels. Continuer ?', compositionUndo: 'Annuler la composition', compositionRedo: 'Rétablir la composition' },
-    en: { projectNotice: 'The project saves pixels and composition. Annotations are flattened; their history is not kept after reopening.', reduceBefore: 'The composition exceeds exportable image limits. It will be reduced from {from} to {to} pixels. Continue?', compositionUndo: 'Undo composition', compositionRedo: 'Redo composition' },
-    es: { projectNotice: 'El proyecto guarda píxeles y composición. Las anotaciones se aplanan; su historial no se conserva al reabrir.', reduceBefore: 'La composición supera los límites de imagen. Se reducirá de {from} a {to} píxeles. ¿Continuar?', compositionUndo: 'Deshacer composición', compositionRedo: 'Rehacer composición' },
-    de: { projectNotice: 'Das Projekt speichert Pixel und Zusammenstellung. Anmerkungen werden eingebrannt; ihr Verlauf bleibt nach erneutem Öffnen nicht erhalten.', reduceBefore: 'Die Zusammenstellung überschreitet die Bildgrenzen. Sie wird von {from} auf {to} Pixel verkleinert. Fortfahren?', compositionUndo: 'Zusammenstellung rückgängig', compositionRedo: 'Zusammenstellung wiederholen' }
+    fr: { reduceBefore: 'La composition dépasse les limites d’une image exportable. Elle sera réduite de {from} à {to} pixels. Continuer ?', compositionUndo: 'Annuler la composition', compositionRedo: 'Rétablir la composition' },
+    en: { reduceBefore: 'The composition exceeds exportable image limits. It will be reduced from {from} to {to} pixels. Continue?', compositionUndo: 'Undo composition', compositionRedo: 'Redo composition' },
+    es: { reduceBefore: 'La composición supera los límites de imagen. Se reducirá de {from} a {to} píxeles. ¿Continuar?', compositionUndo: 'Deshacer composición', compositionRedo: 'Rehacer composición' },
+    de: { reduceBefore: 'Die Zusammenstellung überschreitet die Bildgrenzen. Sie wird von {from} auf {to} Pixel verkleinert. Fortfahren?', compositionUndo: 'Zusammenstellung rückgängig', compositionRedo: 'Zusammenstellung wiederholen' }
   };
   const historyLabels = { fr: 'L’ajout et la suppression ne sont pas annulables et réinitialisent l’historique de composition.', en: 'Adding and removing images cannot be undone and resets composition history.', es: 'Añadir y eliminar imágenes no se puede deshacer y reinicia el historial de composición.', de: 'Hinzufügen und Entfernen sind nicht rückgängig zu machen und setzen den Zusammenstellungsverlauf zurück.' };
   const sharingLabels = {
@@ -941,6 +941,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function operationErrorMessage(error, directPdf = false) {
     if (error?.code === 'PROJECT_PIXEL_LIMIT') return compositionText('memoryLimit');
+    if (error?.code === 'LIBRARY_CONFLICT') return getI18nText('libraryConflictError');
+    if (error?.code === 'LIBRARY_CORRUPT') return getI18nText('libraryCorruptError');
+    if (error?.code === 'INVALID_LIBRARY_INPUT') return getI18nText('libraryInvalidInputError');
+    if (error?.code === 'LIBRARY_QUOTA_EXCEEDED') return getI18nText('libraryQuotaExceededError');
+    if (error?.code === 'PROJECT_NOT_FOUND') return getI18nText('projectNotFound');
     if (error.code === 'PDF_OCR') return getI18nText('pdfOcrError');
     if (error.code === 'PDF_OCR_LIMIT') return getI18nText('pdfOcrLimitError');
     if (error.code === 'PDF_GLYPH') return getI18nText('pdfGlyphError');
@@ -1318,9 +1323,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (libraryId) {
       try {
         const record = await CaptureStore.getLibraryProject(libraryId);
-        if (!record?.blob) throw new Error('Projet introuvable');
+        if (!record?.blob) throw Object.assign(new Error(getI18nText('projectNotFound')), { code: 'PROJECT_NOT_FOUND' });
         await openProject(record.blob, record);
-      } catch (error) { showLoadError(error.message); }
+      } catch (error) { showLoadError(operationErrorMessage(error)); }
       document.body.setAttribute('aria-busy', 'false');
       return;
     }

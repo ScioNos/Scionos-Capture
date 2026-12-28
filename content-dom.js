@@ -469,9 +469,37 @@
       let hidden = [];
       let bottomPatches = [];
       const seen = new WeakMap();
+      let candidates = null;
+      let observer = null;
+      const isCaptureElement = element => Boolean(element && element.closest && element.closest('[data-scionos-capture]'));
+      const isCandidatePosition = styles => styles.position === 'fixed'
+        || styles.position === 'sticky' || styles.position === 'absolute';
+      const isEligible = element => element && element.isConnected && !isCaptureElement(element)
+        && (surface.isDocument || (element !== surface.element && !element.contains(surface.element)));
+      function addCandidate(element) {
+        if (!candidates || candidates.has(element) || !isEligible(element)) return;
+        if (isCandidatePosition(getComputedStyle(element))) candidates.add(element);
+      }
+      function observeCandidates() {
+        const Observer = globalScope.MutationObserver;
+        if (observer || typeof Observer !== 'function' || !document.body) return;
+        observer = new Observer(records => {
+          for (const record of records) {
+            if (record.type === 'attributes') addCandidate(record.target);
+            else for (const node of record.addedNodes || []) {
+              if (!node || node.nodeType !== 1) continue;
+              addCandidate(node);
+              for (const descendant of node.querySelectorAll ? node.querySelectorAll('*') : []) addCandidate(descendant);
+            }
+          }
+        });
+        observer.observe(document.body, { childList: true, subtree: true, attributes: true,
+          attributeFilter: ['style', 'class', 'hidden'] });
+      }
       return {
         prepare(tileIndex = 0, totalTiles = 1, writtenRect = null, isLastRow = tileIndex === totalTiles - 1) {
           const startedAt = Date.now();
+          let initialStyles = null;
           let elements = 0;
           recordDiagnostic('anchored:start', elements, 0, 0);
           try {
@@ -484,14 +512,32 @@
               right: capture.left + capture.width, bottom: capture.top + capture.height };
             const visible = [];
             const position = surface.getPosition();
-            for (const element of document.querySelectorAll('body *')) {
-              elements += 1;
-              if (!element.isConnected || element.closest('[data-scionos-capture]')
-                  || (!surface.isDocument && (element === surface.element || element.contains(surface.element)))) continue;
+            if (!candidates) {
+              // Scanning the whole DOM once per capture attempt makes fixed and
+              // sticky detection affordable; per tile only positioned candidates
+              // are reconsidered. Inline style/class changes are observed so an
+              // element that becomes fixed while scrolling is still included.
+              candidates = new Set();
+              initialStyles = new Map();
+              for (const element of document.querySelectorAll('body *')) {
+                elements += 1;
+                if (!isEligible(element)) continue;
+                const styles = getComputedStyle(element);
+                if (isCandidatePosition(styles)) {
+                  candidates.add(element);
+                  initialStyles.set(element, styles);
+                }
+              }
+              observeCandidates();
+            } else {
+              elements = candidates.size;
+            }
+            for (const element of candidates) {
+              if (!isEligible(element)) continue;
               const rect = element.getBoundingClientRect();
               if (!rect.width || !rect.height || rect.right <= capture.left || rect.left >= capture.left + capture.width
                   || rect.bottom <= capture.top || rect.top >= capture.top + capture.height) continue;
-              const styles = getComputedStyle(element);
+              const styles = initialStyles?.get(element) || getComputedStyle(element);
               if (styles.visibility === 'hidden' || styles.display === 'none') continue;
               // Some portals (including X's cookie banner) use a zero-sized
               // fixed wrapper with a visible absolutely positioned child.
@@ -542,6 +588,10 @@
         restore() {
           hidden.forEach(ScionosContentUtils.restoreInlineStyle);
           hidden = [];
+        },
+        dispose() {
+          if (observer) { observer.disconnect(); observer = null; }
+          candidates = null;
         }
       };
     }

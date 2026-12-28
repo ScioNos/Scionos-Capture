@@ -53,6 +53,59 @@ document.addEventListener('DOMContentLoaded', async () => {
       const element = document.getElementById(id);
       if (element) element.textContent = getI18nText(key);
     });
+    const headers = { 'th-action': 'helpShortcutActionHeader', 'th-shortcut': 'helpShortcutKeyHeader' };
+    Object.entries(headers).forEach(([id, key]) => {
+      const element = document.getElementById(id);
+      if (element) element.textContent = getI18nText(key);
+    });
+    const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+    const undoRedo = document.getElementById('sc-undoredo-key');
+    if (undoRedo) {
+      undoRedo.replaceChildren();
+      const parts = isMac ? [['⌘', 'Z'], [' / '], ['⇧', '⌘', 'Z']] : [['Ctrl', 'Z'], [' / '], ['Ctrl', 'Y']];
+      for (const part of parts) {
+        if (part.length === 1) undoRedo.append(part[0]);
+        else for (const key of part) {
+          const kbd = document.createElement('kbd');
+          kbd.textContent = key;
+          undoRedo.append(kbd);
+        }
+      }
+    }
+    const activation = document.getElementById('sc-activation-key');
+    const renderActivation = (shortcut, available = false) => {
+      if (!activation) return;
+      activation.replaceChildren();
+      if (!shortcut && available) {
+        activation.textContent = getI18nText('shortcutUnavailable');
+        return;
+      }
+      const label = shortcut || (isMac ? 'MacCtrl+Command+C' : 'Alt+Shift+C');
+      const keys = label.replaceAll('+', ' + ').split(/( \+ )/u);
+      for (const key of keys) {
+        if (key === ' + ') { activation.append(key); continue; }
+        const kbd = document.createElement('kbd');
+        kbd.textContent = key.replace(/^MacCtrl$/u, 'Ctrl').replace(/^Command$/u, '⌘');
+        activation.append(kbd);
+      }
+    };
+    if (activation) {
+      renderActivation('', false);
+      if (typeof chrome !== 'undefined' && chrome.commands && typeof chrome.commands.getAll === 'function') {
+        try {
+          const result = chrome.commands.getAll(commands => {
+            const command = (commands || []).find(item => item.name === '_execute_action');
+            renderActivation(command?.shortcut || '', true);
+          });
+          if (result && typeof result.then === 'function') {
+            result.then(commands => {
+              const command = (commands || []).find(item => item.name === '_execute_action');
+              renderActivation(command?.shortcut || '', true);
+            }).catch(() => undefined);
+          }
+        } catch { /* keep the default shortcut */ }
+      }
+    }
 
     const manifestVersion = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest)
       ? chrome.runtime.getManifest().version

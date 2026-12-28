@@ -60,7 +60,7 @@
       if (!item || !(item.blob instanceof Blob) || !Number.isSafeInteger(item.width) || !Number.isSafeInteger(item.height) || item.width < 1 || item.height < 1 ||
           item.width > maxDimension || item.height > maxDimension || item.width * item.height > maxPixels) throw new Error('Invalid composition image (maximum 16384 px per side and 16 million pixels).');
       return { id: item.id, blob: item.blob, width: item.width, height: item.height, title: item.title || '', caption: item.caption || '', url: safeUrl(item.url, policy), timestamp: item.timestamp,
-        textBlocks: verifiedBlocks(item.textBlocks, item.width, item.height, policy), annotations: Array.isArray(item.annotations) ? item.annotations.filter(annotation => annotation && annotation.kind === 'text' && typeof annotation.text === 'string' && Number.isFinite(annotation.x) && Number.isFinite(annotation.y) && Number.isFinite(annotation.fontSize) && annotation.fontSize > 0).map(annotation => ({ ...annotation })) : [] };
+        textBlocks: verifiedBlocks(item.textBlocks, item.width, item.height, policy) };
     });
     const layout = utils.computeLayout(items, settings);
     if (!finite(layout.width) || !finite(layout.height) || layout.width < 1 || layout.height < 1) throw new Error('Invalid composition dimensions.');

@@ -172,6 +172,11 @@
   "captureLoadError": {
     "message": "Aucune capture n’est disponible. Lancez une nouvelle capture depuis l’extension."
   },
+  "projectNotFound": { "message": "Projet introuvable. Il a peut-être été supprimé." },
+  "libraryConflictError": { "message": "Un projet a été modifié ou supprimé. Vérifiez la bibliothèque puis réessayez." },
+  "libraryCorruptError": { "message": "Le projet enregistré est incomplet ou corrompu." },
+  "libraryInvalidInputError": { "message": "Le projet ou ses réglages contiennent des données non valides." },
+  "libraryQuotaExceededError": { "message": "La limite de stockage de la bibliothèque serait dépassée. Augmentez-la ou supprimez des projets." },
   "captureReducedNotice": {
     "message": "Capture réduite à {percent} % pour préserver la stabilité."
   },
@@ -452,6 +457,8 @@
   "helpShortcutsHeader": {
     "message": "Raccourcis clavier"
   },
+  "helpShortcutActionHeader": { "message": "Action" },
+  "helpShortcutKeyHeader": { "message": "Raccourci" },
   "helpShortcutActivation": {
     "message": "Activer l’extension / Ouvrir la popup"
   },

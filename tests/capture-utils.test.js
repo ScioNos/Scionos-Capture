@@ -4,7 +4,6 @@ const {
   MAX_OUTPUT_PIXELS,
   MAX_CANVAS_DIMENSION,
   buildScrollPositions,
-  buildCaptureGrid,
   normalizeScrollingRegion,
   buildRegionCapturePlan,
   computeOutputDimensions,
@@ -343,13 +342,6 @@ test('includes the exact final scroll position without skipping the bottom of a 
 
 test('uses one screenshot position when the page fits the viewport', () => {
   assert.deepEqual(buildScrollPositions(800, 1000), [0]);
-});
-
-test('builds a two-dimensional grid including exact right and bottom edges', () => {
-  assert.deepEqual(buildCaptureGrid(2500, 1800, 1000, 1000), [
-    { x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1500, y: 0 },
-    { x: 0, y: 800 }, { x: 1000, y: 800 }, { x: 1500, y: 800 }
-  ]);
 });
 
 test('normalizes a scrolling region inside the locked viewport and document', () => {

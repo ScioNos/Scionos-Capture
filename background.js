@@ -375,7 +375,9 @@ async function appendTransferChunk(message, senderTab) {
     transfer,
     { transferId: transfer.id, index, blob, size: blob.size }
   );
-  await scheduleTransferExpiry(transfer);
+  // The transfer alarm is scheduled at BEGIN. Appending fragments refreshes the
+  // stored expiry, but recreating the alarm for every chunk is unnecessary:
+  // an early alarm rechecks the record and reschedules it to the current expiry.
   return { success: true, nextIndex: transfer.nextIndex };
   });
 }

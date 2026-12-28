@@ -321,7 +321,9 @@ for (const failures of [1, 2]) {
     assert.ok(await CaptureStore.getCapture(complete.captureId));
     if (failures === 2) {
       const transfer = await CaptureStore.getTransfer(transferId);
-      assert.equal(harness.alarms.get(alarmName).when, transfer.expiresAt);
+      // The alarm is created at BEGIN, not recreated for each fragment; an early
+      // alarm rechecks the record and reschedules it to the refreshed expiry.
+      assert.ok(harness.alarms.get(alarmName).when <= transfer.expiresAt);
       assert.equal((await CaptureStore.listTransferChunks(transferId)).length, 1);
       await CaptureStore.putTransfer({ ...transfer, expiresAt: Date.now() - 1 });
       harness.alarms.delete(alarmName);

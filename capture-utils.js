@@ -32,12 +32,6 @@
     return positions;
   }
 
-  function buildCaptureGrid(fullWidth, fullHeight, viewportWidth, viewportHeight) {
-    const xPositions = buildScrollPositions(fullWidth, viewportWidth);
-    const yPositions = buildScrollPositions(fullHeight, viewportHeight);
-    return yPositions.flatMap(y => xPositions.map(x => ({ x, y })));
-  }
-
   function normalizeScrollingRegion(firstPoint, secondPoint, viewport, documentHeight) {
     const viewportLeft = Math.max(0, Number(viewport.x) || 0);
     const viewportWidth = Math.max(1, Number(viewport.width) || 1);
@@ -1022,7 +1016,6 @@
     TRANSFER_CHUNK_BYTES,
     MAX_HTML_EXPORT_BYTES,
     buildScrollPositions,
-    buildCaptureGrid,
     normalizeScrollingRegion,
     buildRegionCapturePlan,
     computeOutputDimensions,

@@ -335,6 +335,7 @@
         // These allocations belong to this attempt, including partially drawn patches.
         for (const image of tileImages) image.src = '';
         for (const surface of ownedSurfaces) surface.width = surface.height = 1;
+        anchored.dispose?.();
       }
     }
 

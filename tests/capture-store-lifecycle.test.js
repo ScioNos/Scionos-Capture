@@ -57,3 +57,28 @@ test('mutating a caller-owned capture cannot change the persisted record', async
   assert.equal((await store.getCapture(record.id)).title, 'persisted');
   await store.deleteCapture(record.id);
 });
+
+test('upgrading a v3 database backfills capture metadata without loading blobs for listings', async () => {
+  const { IDBFactory } = require('fake-indexeddb');
+  const { applyMigrations } = require('../capture-store.js');
+  const database = new IDBFactory();
+  const old = await new Promise((resolve, reject) => {
+    const request = database.open('scionos-capture', 3);
+    request.onupgradeneeded = () => applyMigrations(request.result, request.transaction, 0, 3);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const createdAt = Date.now() - 1000;
+  await new Promise((resolve, reject) => {
+    const transaction = old.transaction('captures', 'readwrite');
+    transaction.objectStore('captures').put({ id: 'legacy-v3', blob: new Blob([new Uint8Array(2048)]), createdAt, expiresAt: createdAt + 60000 });
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+  });
+  old.close();
+  const store = loadStore(database);
+  const listed = (await store.listCaptures()).find(item => item.id === 'legacy-v3');
+  assert.deepEqual(listed, { id: 'legacy-v3', createdAt, expiresAt: createdAt + 60000 });
+  await store.deleteCapture('legacy-v3');
+  assert.equal((await store.listCaptures()).some(item => item.id === 'legacy-v3'), false);
+});

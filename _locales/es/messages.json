@@ -172,6 +172,11 @@
   "captureLoadError": {
     "message": "No hay ninguna captura disponible. Inicia una nueva desde la extensión."
   },
+  "projectNotFound": { "message": "Proyecto no encontrado. Es posible que se haya eliminado." },
+  "libraryConflictError": { "message": "Se ha modificado o eliminado un proyecto. Revisa la biblioteca y vuelve a intentarlo." },
+  "libraryCorruptError": { "message": "El proyecto guardado está incompleto o dañado." },
+  "libraryInvalidInputError": { "message": "El proyecto o sus ajustes contienen datos no válidos." },
+  "libraryQuotaExceededError": { "message": "Se superaría el límite de almacenamiento de la biblioteca. Auméntalo o elimina proyectos." },
   "captureReducedNotice": {
     "message": "Captura reducida al {percent}% para mantener la estabilidad."
   },
@@ -452,6 +457,8 @@
   "helpShortcutsHeader": {
     "message": "Atajos de teclado"
   },
+  "helpShortcutActionHeader": { "message": "Acción" },
+  "helpShortcutKeyHeader": { "message": "Atajo" },
   "helpShortcutActivation": {
     "message": "Activar extensión / Abrir ventana"
   },
