@@ -88,11 +88,11 @@ test('une annulation pendant la conversion ne démarre pas l’image suivante', 
       for (const [owner, method, run] of [
         [globalThis, 'createImageBitmap', signal => api.image({ items }, 'png', 1, signal)],
         [globalThis.FileReader.prototype, 'readAsDataURL', signal => api.html({ items }, 'fr', signal)],
-        [blob, 'arrayBuffer', signal => api.markdown({ items }, signal)]
+        [globalThis.Blob.prototype, 'arrayBuffer', signal => api.markdown({ items }, signal)]
       ]) {
         const native = owner[method];
         const controller = new globalThis.AbortController();
-        // Markdown relit les mêmes blobs après les trois lectures de validation.
+        // Markdown relit les blobs nettoyés après les trois lectures de validation.
         let count = method === 'arrayBuffer' ? -items.length : 0;
         owner[method] = function (...args) {
           const result = native.apply(this, args);

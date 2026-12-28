@@ -102,9 +102,10 @@ function exportHarness() {
   const layout = { width: 80, height: 60, background: '#fff', titleLines: [], settings: { padding: 0 },
     items: [{ imageX: 0, imageY: 0, imageWidth: 80, imageHeight: 60, imageYEnd: 60, headingLines: [], captionLines: [] }] };
   const context = vm.createContext({ Blob, document: canvases(state), ScionosCaptureUtils: Utils,
-    ScionosCompositionUtils: { LIMITS: {}, computeLayout: () => layout, cleanPng: async () => ({ width: 80, height: 60 }) },
+    ScionosCompositionUtils: { LIMITS: {}, computeLayout: () => layout, cleanPng: async () => ({ width: 80, height: 60, bytes: new Uint8Array([80, 78, 71]) }) },
     async createImageBitmap(blob) {
-      assert.equal(blob, state.blob);
+      assert.ok(blob instanceof Blob);
+      assert.equal(blob.type, 'image/png');
       if (state.decodeFailure) throw new Error('decode refused');
       const bitmap = { width: 80, height: 60, close() { this.closed = true; } }; state.decoded.push(bitmap); return bitmap;
     } });

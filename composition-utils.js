@@ -103,14 +103,16 @@
     for (const paragraph of value.replace(/\r\n?/gu, '\n').split('\n')) {
       const chars = Array.from(paragraph);
       if (!chars.length) { lines.push(''); continue; }
-      while (chars.length) {
-        let end = Math.min(capacity, chars.length);
+      let start = 0;
+      while (start < chars.length) {
+        let end = Math.min(start + capacity, chars.length);
         if (end < chars.length) {
-          const space = chars.slice(0, end + 1).lastIndexOf(' ');
-          if (space > 0) end = space;
+          const space = chars.slice(start, end + 1).lastIndexOf(' ');
+          if (space > 0) end = start + space;
         }
-        lines.push(chars.splice(0, end).join(''));
-        if (chars[0] === ' ') chars.shift();
+        lines.push(chars.slice(start, end).join(''));
+        start = end;
+        if (chars[start] === ' ') start += 1;
       }
     }
     return lines;
@@ -366,16 +368,19 @@
     if (expected > LIMITS.uncompressedBytes) fail('PNG decompressed limit exceeded');
     if (typeof globalThis.DecompressionStream === 'undefined') fail('PNG validation requires DecompressionStream');
     const reader = new Blob(idat).stream().pipeThrough(new globalThis.DecompressionStream('deflate')).getReader();
-    let received = 0, passIndex = 0, rowIndex = 0, column = 0;
+    let received = 0, passIndex = 0, rowIndex = 0, nextFilter = 0;
     try {
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
         if (received + value.length > expected) fail('PNG decompressed size mismatch');
-        for (const byte of value) {
-          if (column === 0 && byte > 4) fail('Invalid PNG scanline filter');
-          column++;
-          if (column === rows[passIndex].stride) { column = 0; rowIndex++; if (rowIndex === rows[passIndex].count) { passIndex++; rowIndex = 0; } }
+        // Only the first byte of each scanline is a filter. Use absolute offsets
+        // so a row can cross stream chunks, including at an Adam7 pass boundary.
+        while (nextFilter < received + value.length) {
+          if (value[nextFilter - received] > 4) fail('Invalid PNG scanline filter');
+          const pass = rows[passIndex];
+          nextFilter += pass.stride;
+          if (++rowIndex === pass.count) { passIndex++; rowIndex = 0; }
         }
         received += value.length;
       }

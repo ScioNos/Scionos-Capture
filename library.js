@@ -145,7 +145,10 @@
       }),
       cardButton('duplicate', () => { void run(async () => {
         const current = await getCurrentProject(record);
-        const newTitle = (record.title || text('untitled')) + text('duplicateSuffix');
+        const suffix = text('duplicateSuffix');
+        const base = Array.from(record.title || text('untitled'));
+        while (base.join('').length > 1000 - suffix.length) base.pop();
+        const newTitle = base.join('') + suffix;
         const blob = await globalThis.ScionosCompositionUtils.rewriteProjectMetadata(current.blob, { title: newTitle });
         await CaptureStore.duplicateLibraryProject(current.id, crypto.randomUUID(), { title: newTitle, blob, expectedRevision: current.revision });
       }, 'duplicated'); }),
@@ -251,9 +254,10 @@
     byId('new-project').addEventListener('click', () => { location.href = chrome.runtime.getURL('editor.html'); });
     byId('library-search').addEventListener('input', render);
     chrome.runtime.onMessage.addListener((message, sender) => {
-      if (message?.action !== 'LIBRARY_PROJECTS_CHANGED' || message.settingsChanged !== true ||
+      if (message?.action !== 'LIBRARY_PROJECTS_CHANGED' ||
           sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL('/'))) return;
-      void refresh().catch(error => console.warn('Library refresh failed:', error));
+      // Project changes refresh cards too; only a settings change rebases untouched settings fields.
+      void refresh(message.settingsChanged === true).catch(error => console.warn('Library refresh failed:', error));
     });
     byId('save-preferences').addEventListener('click', () => {
       const quota = Number(byId('budget-mib').value);

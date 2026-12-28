@@ -94,6 +94,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let committedSurface = null;
   let operations = [];
   let draftOperation = null;
+  let geometryPreview = null;
   let activePointerId = null;
   let renderScheduled = false;
   let captureRecord = null;
@@ -163,10 +164,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const byId = id => document.getElementById(id);
   const compositionSettings = { direction: 'vertical', gap: 0, padding: 0, background: '#ffffff', title: '', numbered: false };
   const copyLabels = {
-    fr: { document: 'Document', import: 'Importer des images', open: 'Ouvrir un projet', save: 'Exporter le projet', documentTitle: 'Titre du document', images: 'Images', up: 'Monter', down: 'Descendre', remove: 'Supprimer', itemTitle: 'Titre de l’image', caption: 'Légende', layout: 'Composition', direction: 'Disposition', vertical: 'Verticale', horizontal: 'Horizontale', gap: 'Espacement (px)', padding: 'Marge (px)', background: 'Fond', numbered: 'Numéroter les images', preview: 'Aperçu de la composition', export: 'Exporter', format: 'Format', quality: 'Qualité (%)', pdfSettings: 'Présentation PDF', paper: 'Papier', orientation: 'Orientation', portrait: 'Portrait', landscape: 'Paysage', pdfMargin: 'Marges (mm)', scale: 'Échelle (%)', header: 'En-tête : titre, source et date', footer: 'Pied de page : pagination', cancel: 'Annuler', empty: 'Importez des images PNG, JPEG ou WebP, collez une image, ou ouvrez un projet .scionos pour commencer.', pending: 'Validez ou annulez la modification en cours avant de continuer.', limit: 'Maximum 30 images, 48 Mio par image et 128 Mio au total.', replace: 'Remplacer le document ? Les modifications non enregistrées seront perdues.', saved: 'Projet enregistré dans la bibliothèque.', projectExportRequested: 'Téléchargement du projet demandé ; vérifiez que le fichier a bien été conservé.', failure: 'Impossible de terminer : ', image: 'Image', loading: 'Traitement en cours…', unsupported: 'Choisissez uniquement des images PNG, JPEG ou WebP.', reduced: 'Image exportée à taille réduite pour respecter les limites du navigateur.', done: 'Export terminé.' },
-    en: { document: 'Document', import: 'Import images', open: 'Open project', save: 'Export project', documentTitle: 'Document title', images: 'Images', up: 'Move up', down: 'Move down', remove: 'Remove', itemTitle: 'Image title', caption: 'Caption', layout: 'Composition', direction: 'Layout', vertical: 'Vertical', horizontal: 'Horizontal', gap: 'Spacing (px)', padding: 'Margin (px)', background: 'Background', numbered: 'Number images', preview: 'Composition preview', export: 'Export', format: 'Format', quality: 'Quality (%)', pdfSettings: 'PDF layout', paper: 'Paper', orientation: 'Orientation', portrait: 'Portrait', landscape: 'Landscape', pdfMargin: 'Margins (mm)', scale: 'Scale (%)', header: 'Header: title, source and date', footer: 'Footer: page numbers', cancel: 'Cancel', empty: 'Import PNG, JPEG or WebP images, paste an image, or open a .scionos project to begin.', pending: 'Apply or cancel the pending edit before continuing.', limit: 'Maximum 30 images, 48 MiB per image and 128 MiB total.', replace: 'Replace this document? Unsaved changes will be lost.', saved: 'Project saved to the library.', projectExportRequested: 'Project download requested; check that the file was saved.', failure: 'Unable to complete: ', image: 'Image', loading: 'Processing…', unsupported: 'Choose PNG, JPEG or WebP images only.', reduced: 'The exported image was reduced to respect browser limits.', done: 'Export complete.' },
-    es: { document: 'Documento', import: 'Importar imágenes', open: 'Abrir proyecto', save: 'Exportar proyecto', documentTitle: 'Título del documento', images: 'Imágenes', up: 'Subir', down: 'Bajar', remove: 'Eliminar', itemTitle: 'Título de la imagen', caption: 'Leyenda', layout: 'Composición', direction: 'Disposición', vertical: 'Vertical', horizontal: 'Horizontal', gap: 'Espaciado (px)', padding: 'Margen (px)', background: 'Fondo', numbered: 'Numerar imágenes', preview: 'Vista previa', export: 'Exportar', format: 'Formato', quality: 'Calidad (%)', pdfSettings: 'Presentación PDF', paper: 'Papel', orientation: 'Orientación', portrait: 'Vertical', landscape: 'Horizontal', pdfMargin: 'Márgenes (mm)', scale: 'Escala (%)', header: 'Encabezado: título, fuente y fecha', footer: 'Pie: número de página', cancel: 'Cancelar', empty: 'Importa imágenes PNG, JPEG o WebP, pega una imagen o abre un proyecto .scionos.', pending: 'Aplica o cancela la edición antes de continuar.', limit: 'Máximo 30 imágenes, 48 MiB por imagen y 128 MiB en total.', replace: '¿Reemplazar el documento? Se perderán los cambios sin guardar.', saved: 'Proyecto guardado en la biblioteca.', projectExportRequested: 'Descarga del proyecto solicitada; comprueba que el archivo se haya guardado.', failure: 'No se pudo completar: ', image: 'Imagen', loading: 'Procesando…', unsupported: 'Elige imágenes PNG, JPEG o WebP.', reduced: 'La imagen exportada se redujo para respetar los límites del navegador.', done: 'Exportación completada.' },
-    de: { document: 'Dokument', import: 'Bilder importieren', open: 'Projekt öffnen', save: 'Projekt exportieren', documentTitle: 'Dokumenttitel', images: 'Bilder', up: 'Nach oben', down: 'Nach unten', remove: 'Entfernen', itemTitle: 'Bildtitel', caption: 'Bildunterschrift', layout: 'Zusammenstellung', direction: 'Anordnung', vertical: 'Vertikal', horizontal: 'Horizontal', gap: 'Abstand (px)', padding: 'Rand (px)', background: 'Hintergrund', numbered: 'Bilder nummerieren', preview: 'Vorschau', export: 'Exportieren', format: 'Format', quality: 'Qualität (%)', pdfSettings: 'PDF-Layout', paper: 'Papier', orientation: 'Ausrichtung', portrait: 'Hochformat', landscape: 'Querformat', pdfMargin: 'Ränder (mm)', scale: 'Maßstab (%)', header: 'Kopfzeile: Titel, Quelle und Datum', footer: 'Fußzeile: Seitenzahlen', cancel: 'Abbrechen', empty: 'PNG-, JPEG- oder WebP-Bilder importieren, ein Bild einfügen oder ein .scionos-Projekt öffnen.', pending: 'Die laufende Änderung zuerst anwenden oder abbrechen.', limit: 'Höchstens 30 Bilder, 48 MiB pro Bild und 128 MiB insgesamt.', replace: 'Dokument ersetzen? Nicht gespeicherte Änderungen gehen verloren.', saved: 'Projekt in der Bibliothek gespeichert.', projectExportRequested: 'Projektdownload angefordert; bitte prüfen, ob die Datei gespeichert wurde.', failure: 'Vorgang fehlgeschlagen: ', image: 'Bild', loading: 'Verarbeitung…', unsupported: 'Nur PNG-, JPEG- oder WebP-Bilder auswählen.', reduced: 'Das exportierte Bild wurde wegen der Browsergrenzen verkleinert.', done: 'Export abgeschlossen.' }
+    fr: { document: 'Document', import: 'Importer des images', open: 'Ouvrir un projet', save: 'Exporter le projet', documentTitle: 'Titre du document', images: 'Images', up: 'Monter', down: 'Descendre', remove: 'Supprimer', itemTitle: 'Titre de l’image', caption: 'Légende', layout: 'Composition', direction: 'Disposition', vertical: 'Verticale', horizontal: 'Horizontale', gap: 'Espacement (px)', padding: 'Marge (px)', background: 'Fond', numbered: 'Numéroter les images', preview: 'Aperçu de la composition', export: 'Exporter', format: 'Format', quality: 'Qualité (%)', pdfSettings: 'Présentation PDF', paper: 'Papier', orientation: 'Orientation', portrait: 'Portrait', landscape: 'Paysage', pdfMargin: 'Marges (mm)', scale: 'Échelle (%)', header: 'En-tête : titre, source et date', footer: 'Pied de page : pagination', cancel: 'Annuler', empty: 'Importez des images PNG, JPEG ou WebP, collez une image, ou ouvrez un projet .scionos pour commencer.', pending: 'Validez ou annulez la modification en cours avant de continuer.', limit: 'Maximum 30 images, 48 Mio par image et 128 Mio au total.', replace: 'Remplacer le document ? Les modifications non enregistrées seront perdues.', saved: 'Projet enregistré dans la bibliothèque.', projectExportRequested: 'Téléchargement du projet demandé ; vérifiez que le fichier a bien été conservé.', failure: 'Impossible de terminer : ', image: 'Image', loading: 'Traitement en cours…', unsupported: 'Choisissez uniquement des images PNG, JPEG ou WebP.', reduced: 'Image exportée à taille réduite pour respecter les limites du navigateur.', done: 'Export terminé.', copySuffix: ' — copie', conflictSavedAsCopy: 'Le projet a été modifié dans un autre onglet. Vos modifications ont été enregistrées sous forme de copie.' },
+    en: { document: 'Document', import: 'Import images', open: 'Open project', save: 'Export project', documentTitle: 'Document title', images: 'Images', up: 'Move up', down: 'Move down', remove: 'Remove', itemTitle: 'Image title', caption: 'Caption', layout: 'Composition', direction: 'Layout', vertical: 'Vertical', horizontal: 'Horizontal', gap: 'Spacing (px)', padding: 'Margin (px)', background: 'Background', numbered: 'Number images', preview: 'Composition preview', export: 'Export', format: 'Format', quality: 'Quality (%)', pdfSettings: 'PDF layout', paper: 'Paper', orientation: 'Orientation', portrait: 'Portrait', landscape: 'Landscape', pdfMargin: 'Margins (mm)', scale: 'Scale (%)', header: 'Header: title, source and date', footer: 'Footer: page numbers', cancel: 'Cancel', empty: 'Import PNG, JPEG or WebP images, paste an image, or open a .scionos project to begin.', pending: 'Apply or cancel the pending edit before continuing.', limit: 'Maximum 30 images, 48 MiB per image and 128 MiB total.', replace: 'Replace this document? Unsaved changes will be lost.', saved: 'Project saved to the library.', projectExportRequested: 'Project download requested; check that the file was saved.', failure: 'Unable to complete: ', image: 'Image', loading: 'Processing…', unsupported: 'Choose PNG, JPEG or WebP images only.', reduced: 'The exported image was reduced to respect browser limits.', done: 'Export complete.', copySuffix: ' — copy', conflictSavedAsCopy: 'The project changed in another tab. Your changes were saved as a copy.' },
+    es: { document: 'Documento', import: 'Importar imágenes', open: 'Abrir proyecto', save: 'Exportar proyecto', documentTitle: 'Título del documento', images: 'Imágenes', up: 'Subir', down: 'Bajar', remove: 'Eliminar', itemTitle: 'Título de la imagen', caption: 'Leyenda', layout: 'Composición', direction: 'Disposición', vertical: 'Vertical', horizontal: 'Horizontal', gap: 'Espaciado (px)', padding: 'Margen (px)', background: 'Fondo', numbered: 'Numerar imágenes', preview: 'Vista previa', export: 'Exportar', format: 'Formato', quality: 'Calidad (%)', pdfSettings: 'Presentación PDF', paper: 'Papel', orientation: 'Orientación', portrait: 'Vertical', landscape: 'Horizontal', pdfMargin: 'Márgenes (mm)', scale: 'Escala (%)', header: 'Encabezado: título, fuente y fecha', footer: 'Pie: número de página', cancel: 'Cancelar', empty: 'Importa imágenes PNG, JPEG o WebP, pega una imagen o abre un proyecto .scionos.', pending: 'Aplica o cancela la edición antes de continuar.', limit: 'Máximo 30 imágenes, 48 MiB por imagen y 128 MiB en total.', replace: '¿Reemplazar el documento? Se perderán los cambios sin guardar.', saved: 'Proyecto guardado en la biblioteca.', projectExportRequested: 'Descarga del proyecto solicitada; comprueba que el archivo se haya guardado.', failure: 'No se pudo completar: ', image: 'Imagen', loading: 'Procesando…', unsupported: 'Elige imágenes PNG, JPEG o WebP.', reduced: 'La imagen exportada se redujo para respetar los límites del navegador.', done: 'Exportación completada.', copySuffix: ' — copia', conflictSavedAsCopy: 'El proyecto cambió en otra pestaña. Tus cambios se guardaron como una copia.' },
+    de: { document: 'Dokument', import: 'Bilder importieren', open: 'Projekt öffnen', save: 'Projekt exportieren', documentTitle: 'Dokumenttitel', images: 'Bilder', up: 'Nach oben', down: 'Nach unten', remove: 'Entfernen', itemTitle: 'Bildtitel', caption: 'Bildunterschrift', layout: 'Zusammenstellung', direction: 'Anordnung', vertical: 'Vertikal', horizontal: 'Horizontal', gap: 'Abstand (px)', padding: 'Rand (px)', background: 'Hintergrund', numbered: 'Bilder nummerieren', preview: 'Vorschau', export: 'Exportieren', format: 'Format', quality: 'Qualität (%)', pdfSettings: 'PDF-Layout', paper: 'Papier', orientation: 'Ausrichtung', portrait: 'Hochformat', landscape: 'Querformat', pdfMargin: 'Ränder (mm)', scale: 'Maßstab (%)', header: 'Kopfzeile: Titel, Quelle und Datum', footer: 'Fußzeile: Seitenzahlen', cancel: 'Abbrechen', empty: 'PNG-, JPEG- oder WebP-Bilder importieren, ein Bild einfügen oder ein .scionos-Projekt öffnen.', pending: 'Die laufende Änderung zuerst anwenden oder abbrechen.', limit: 'Höchstens 30 Bilder, 48 MiB pro Bild und 128 MiB insgesamt.', replace: 'Dokument ersetzen? Nicht gespeicherte Änderungen gehen verloren.', saved: 'Projekt in der Bibliothek gespeichert.', projectExportRequested: 'Projektdownload angefordert; bitte prüfen, ob die Datei gespeichert wurde.', failure: 'Vorgang fehlgeschlagen: ', image: 'Bild', loading: 'Verarbeitung…', unsupported: 'Nur PNG-, JPEG- oder WebP-Bilder auswählen.', reduced: 'Das exportierte Bild wurde wegen der Browsergrenzen verkleinert.', done: 'Export abgeschlossen.', copySuffix: ' — Kopie', conflictSavedAsCopy: 'Das Projekt wurde in einem anderen Tab geändert. Ihre Änderungen wurden als Kopie gespeichert.' }
   };
   const extraLabels = { fr: { imageOnly: 'PDF image uniquement', fit: 'Ajuster à la largeur', source: 'Source', date: 'Date', pagination: 'Pagination' }, en: { imageOnly: 'Image-only PDF', fit: 'Fit to width', source: 'Source', date: 'Date', pagination: 'Page numbers' }, es: { imageOnly: 'PDF solo imagen', fit: 'Ajustar al ancho', source: 'Fuente', date: 'Fecha', pagination: 'Paginación' }, de: { imageOnly: 'PDF nur als Bild', fit: 'An Breite anpassen', source: 'Quelle', date: 'Datum', pagination: 'Seitennummern' } };
   const projectLabels = {
@@ -209,6 +210,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     const drag = annotationDrag;
     if (!drag || pointerId !== drag.pointerId) return false;
     annotationDrag = null;
+    if (drag.moved && drag.preview && operations[drag.index] === drag.target) {
+      const candidate = operations.map((operation, index) => index === drag.index ? drag.preview : operation);
+      if (allowOperations(candidate)) {
+        recordAnnotationHistory();
+        operations[drag.index] = drag.preview;
+        rebuildCommittedSurface();
+        markPixelsDirty();
+      } else {
+        rebuildCommittedSurface();
+        renderCanvas();
+      }
+    }
     if (release && canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
     return true;
   }
@@ -591,12 +604,24 @@ document.addEventListener('DOMContentLoaded', async () => {
       const expectedRevision = session.revision;
       const blob = await globalThis.ScionosCompositionUtils.encodeProject({ title: snapshot.title, settings: snapshot.settings, exportSettings: snapshot.exportSettings, items: snapshot.items.map(item => ({ id: item.id, blob: item.blob, annotations: item.annotations, title: item.title, caption: item.caption, url: item.url, timestamp: item.timestamp })) });
       const thumbnail = snapshot.thumbnail;
-      const metadata = await CaptureStore.saveLibraryProject({ id, title: snapshot.title || 'Scionos Capture', source: snapshot.items[0]?.url || '', thumbnail, blob }, { expectedRevision });
-      session.id = id; session.revision = metadata.revision;
+      let metadata, savedAsCopy = false;
+      try {
+        metadata = await CaptureStore.saveLibraryProject({ id, title: snapshot.title || 'Scionos Capture', source: snapshot.items[0]?.url || '', thumbnail, blob }, { expectedRevision });
+      } catch (saveError) {
+        // Another tab changed or deleted this project: keep the user's edits and save an explicit copy.
+        if (saveError?.code !== 'LIBRARY_CONFLICT' || librarySession !== session) throw saveError;
+        const suffix = compositionText('copySuffix');
+        const title = snapshot.title || 'Scionos Capture';
+        const copyTitle = title.slice(0, Math.max(1, 1000 - suffix.length)) + suffix;
+        const copyBlob = await globalThis.ScionosCompositionUtils.rewriteProjectMetadata(blob, { title: copyTitle });
+        metadata = await CaptureStore.saveLibraryProject({ id: crypto.randomUUID(), title: copyTitle, source: snapshot.items[0]?.url || '', thumbnail, blob: copyBlob }, { expectedRevision: null });
+        savedAsCopy = true;
+      }
+      session.id = metadata.id; session.revision = metadata.revision;
       chrome.runtime.sendMessage({ action: 'LIBRARY_PROJECTS_CHANGED' }).catch(() => {});
       if (librarySession === session) {
         if (documentRevision === snapshot.revision) documentDirty = false;
-        showToast(compositionText('saved'));
+        showToast(compositionText(savedAsCopy ? 'conflictSavedAsCopy' : 'saved'));
       }
     } catch (error) {
       if (librarySession === session) showToast(compositionText('failure') + operationErrorMessage(error), true);
@@ -962,7 +987,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     // CaptureStore can contain records produced before the fail-closed policy.
     // Bitmap coordinates alone never attest the association with captured pixels.
     let blocks = [];
-    operations.forEach(operation => {
+    const draggedIndex = annotationDrag && annotationDrag.moved && annotationDrag.itemId === activeItemId
+      && operations[annotationDrag.index] === annotationDrag.target ? annotationDrag.index : -1;
+    operations.forEach((operation, index) => {
+      // During a live drag the preview is drawn once at the end, so the committed position is not duplicated.
+      if (index === draggedIndex) return;
       const crop = operation.kind === 'crop' ? normalizeCrop(operation, surface.width, surface.height) : null;
       surface = applyOperation(surface, operation);
       if (crop) {
@@ -995,13 +1024,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (canvas.height !== committedSurface.height) canvas.height = committedSurface.height;
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.drawImage(committedSurface, 0, 0);
-    if (draftOperation) {
-      if (draftOperation.kind === 'crop') drawCropPreview(context, draftOperation, canvas.width, canvas.height);
-      else applyOperation(canvas, draftOperation);
+    const preview = draftOperation || geometryPreview;
+    if (preview) {
+      if (preview.kind === 'crop') drawCropPreview(context, preview, canvas.width, canvas.height);
+      else applyOperation(canvas, preview);
     }
-    if (currentTool === 'select' && selectedAnnotation >= 0 && operations[selectedAnnotation]) drawAnnotationSelection(context, operations[selectedAnnotation], currentZoom);
+    const dragPreview = annotationDrag?.moved && annotationDrag.itemId === activeItemId ? annotationDrag.preview : null;
+    if (dragPreview) applyOperation(canvas, dragPreview);
+    if (currentTool === 'select' && selectedAnnotation >= 0 && (dragPreview || operations[selectedAnnotation])) {
+      drawAnnotationSelection(context, dragPreview || operations[selectedAnnotation], currentZoom);
+    }
     updateAnnotationControls();
-    applyZoom(currentZoom);
+    applyZoom(currentZoom, false);
     updateHistoryButtons();
   }
 
@@ -1108,6 +1142,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     selectedAnnotation = -1;
     operations.push(operation);
     draftOperation = null;
+    geometryPreview = null;
     geometryPanel.hidden = true;
     applyCommittedOperation(operation);
     markPixelsDirty();
@@ -1119,7 +1154,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     redoButton.disabled = annotationRedo.length === 0;
   }
 
-  function applyZoom(value) {
+  function applyZoom(value, redrawSelection = true) {
     currentZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
     const width = Math.max(1, Math.round(canvas.width * currentZoom));
     const height = Math.max(1, Math.round(canvas.height * currentZoom));
@@ -1130,13 +1165,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     zoomText.textContent = `${Math.round(currentZoom * 100)}%`;
     zoomOutButton.disabled = !baseImage || currentZoom <= MIN_ZOOM;
     zoomInButton.disabled = !baseImage || currentZoom >= MAX_ZOOM;
+    if (redrawSelection && baseImage && currentTool === 'select' && selectedAnnotation >= 0 && operations[selectedAnnotation] && !annotationDrag) {
+      renderCanvas();
+    }
   }
 
   function fitToScreen() {
     if (!canvas.width) return;
     const style = getComputedStyle(workspace);
     const availableWidth = Math.max(1, workspace.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
-    applyZoom(Math.min(1, availableWidth / canvas.width));
+    applyZoom(Math.min(1, availableWidth / canvas.width), false);
   }
 
   function getCanvasCoords(event) {
@@ -1174,14 +1212,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     return currentTool === 'crop' ? { kind: 'crop', start, end } : createCensorOperation(start, end);
   }
 
-  function showGeometry(operation) {
-    draftOperation = operation;
+  function showGeometry(operation, { armed = false } = {}) {
+    if (armed) { draftOperation = null; geometryPreview = operation; }
+    else { draftOperation = operation; geometryPreview = null; }
     syncGeometry(operation);
     geometryPanel.hidden = false;
     scheduleRender();
   }
 
-  function prepareKeyboardGeometry() {
+  function prepareKeyboardGeometry(armed = false) {
     if (!baseImage || !['crop', 'censor'].includes(currentTool) || (currentTool === 'censor' && censorShape.value === 'free')) return;
     const width = Math.max(20, Math.min(320, canvas.width * 0.45));
     const height = Math.max(20, Math.min(180, canvas.height * 0.35));
@@ -1189,12 +1228,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const y = Math.max(0, (canvas.height - height) / 2);
     const start = { x, y };
     const end = { x: x + width, y: y + height };
-    showGeometry(currentTool === 'crop' ? { kind: 'crop', start, end } : createCensorOperation(start, end));
+    showGeometry(currentTool === 'crop' ? { kind: 'crop', start, end } : createCensorOperation(start, end), { armed });
   }
 
   function cancelDraft() {
     if (annotationDrag) finishAnnotationDrag(annotationDrag.pointerId);
     draftOperation = null;
+    geometryPreview = null;
     const pointerId = activePointerId;
     activePointerId = null;
     if (pointerId !== null && canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
@@ -1390,6 +1430,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     if (currentTool === 'step') {
+      if (currentStepNumber > 1_000_000) {
+        showToast(compositionText('projectLimit'), true);
+        return;
+      }
       const accepted = commitOperation({
         kind: 'step',
         x: Math.round(point.x),
@@ -1398,13 +1442,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         color: stepColor.value,
         radius: Number(stepSize.value)
       });
-      if (accepted) currentStepNumber++;
+      if (accepted && currentStepNumber < 1_000_000) currentStepNumber++;
       updateStepBadge();
       return;
     }
     activePointerId = event.pointerId;
     canvas.setPointerCapture(activePointerId);
     geometryPanel.hidden = true;
+    geometryPreview = null;
     if (currentTool === 'draw') {
       draftOperation = { kind: 'draw', color: drawColor.value, width: Number(drawSize.value), points: [point] };
     } else if (currentTool === 'highlight') {
@@ -1434,13 +1479,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       const deltaX = point.x - annotationDrag.point.x, deltaY = point.y - annotationDrag.point.y;
       const model = globalThis.ScionosAnnotationModel;
       const next = annotationDrag.handle ? model.resize(annotationDrag.original, annotationDrag.handle, point, { context }) : model.move(annotationDrag.original, deltaX, deltaY);
-      if (!allowOperations(operations.map((operation, index) => index === annotationDrag.index ? next : operation))) return;
-      if (!annotationDrag.moved && Math.hypot(deltaX, deltaY) > 0.5) { recordAnnotationHistory(); annotationDrag.moved = true; }
-      if (annotationDrag.moved) {
-        annotationDrag.target = next;
-        operations[annotationDrag.index] = next;
+      if (!annotationDrag.moved && Math.hypot(deltaX, deltaY) > 0.5) {
+        annotationDrag.moved = true;
+        // Render the committed surface once without the moved annotation; previews draw on top.
         rebuildCommittedSurface();
-        markPixelsDirty();
+      }
+      if (annotationDrag.moved) {
+        // Budget admission and history commit happen once on release, not on every pointermove.
+        annotationDrag.preview = next;
+        scheduleRender();
       }
       return;
     }
@@ -1524,6 +1571,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   geometryPanel.addEventListener('input', event => {
     if (!Object.values(geometryInputs).includes(event.target)) return;
     draftOperation = operationFromGeometry();
+    geometryPreview = null;
     scheduleRender();
   });
   geometryApply.addEventListener('click', () => commitOperation(draftOperation || operationFromGeometry()));
@@ -1532,7 +1580,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   toolButtons.forEach(button => button.addEventListener('click', () => {
     const wasActive = currentTool === button.dataset.tool;
     setActiveTool(button.dataset.tool);
-    if (wasActive || ['crop', 'censor'].includes(currentTool)) prepareKeyboardGeometry();
+    if (wasActive || ['crop', 'censor'].includes(currentTool)) prepareKeyboardGeometry(true);
   }));
 
   document.getElementById('editor-toolbar').addEventListener('keydown', event => {
@@ -1543,6 +1591,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   function restoreAnnotationHistory(from, to) {
+    if (annotationDrag) finishAnnotationDrag(annotationDrag.pointerId);
     if (!from.length) return;
     if (!allowOperations(from[from.length - 1].operations)) return;
     const state = from.pop();

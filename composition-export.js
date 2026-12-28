@@ -26,6 +26,15 @@
   }
   function safeUrl(value, policy) { return dependencies().capture.sanitizeSourceUrl(value, policy); }
   function finite(value) { return typeof value === 'number' && Number.isFinite(value); }
+  // A destination can restrict the snapshot policy, never recover discarded URL parts.
+  function restrictSources(prepared, policyValue) {
+    if (policyValue === undefined) return;
+    const policy = dependencies().capture.normalizeSourcePolicy(policyValue);
+    for (const item of prepared.items) {
+      item.url = safeUrl(item.url, policy);
+      for (const block of item.textBlocks) block.url = safeUrl(block.url, policy);
+    }
+  }
   function verifiedBlocks(value, width, height, policy) {
     const limits = dependencies().utils.LIMITS;
     if (!Array.isArray(value) || value.length > limits.textBlocksPerItem) return [];
@@ -68,6 +77,8 @@
       const cleaned = await utils.cleanPng(new Uint8Array(bytes));
       check();
       if (cleaned.width !== item.width || cleaned.height !== item.height) throw new Error('PNG dimensions do not match the composition snapshot.');
+      // Every export consumes the validated, metadata-free PNG bytes, never the caller's original container.
+      item.blob = new Blob([cleaned.bytes], { type: 'image/png' });
     }
     trace('prepare-end');
     return result;
@@ -465,11 +476,8 @@
     // or annotation history into searchable text, even for a legacy snapshot.
     const prepared = await prepare(snapshot, check);
     check();
-    for (const item of prepared.items) {
-      item.textBlocks = [];
-      // A destination can restrict the snapshot policy, never recover discarded URL parts.
-      if (options.sourcePolicy !== undefined) item.url = safeUrl(item.url, options.sourcePolicy);
-    }
+    for (const item of prepared.items) item.textBlocks = [];
+    restrictSources(prepared, options.sourcePolicy);
     const job = pageJob(prepared, options, check);
     const { plan, blocks } = job;
     const { imageOnly, header, footer, marginsMm } = plan.settings;
@@ -532,6 +540,7 @@
     };
     const prepared = await prepare(snapshot, assertCurrent);
     assertCurrent();
+    restrictSources(prepared, options.sourcePolicy);
     const job = pageJob(prepared, options, assertCurrent);
     const { settings, plan, blocks, printPixels } = job;
     trace('print-prepared', { pages: plan.pages.length, pixels: printPixels });

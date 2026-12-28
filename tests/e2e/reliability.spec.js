@@ -287,7 +287,7 @@ test('inner-surface text is collected in surface coordinates and covered text is
   await startFullPageCapture(page); expect(await readOpenedCapture(page)).toMatchObject({width:300,height:1200});
   const capture = await page.evaluate(() => globalThis.__openedCapture);
   expect(capture.textCoordinateSpace).toBe('bitmap');
-  expect(capture.textLayerLimited).toBe(true);
+  expect(capture.textLayerLimited).toBe(false);
   expect(capture.textBlocks).toEqual([]);
   await page.close();
 });
@@ -301,7 +301,7 @@ for (const dpr of [1, 1.25, 1.5, 2]) {
       await useRealPixels(page);
       await startCapture(page, 'START_VISIBLE_CAPTURE'); await readOpenedCapture(page);
       const visible = await page.evaluate(() => globalThis.__openedCapture);
-      expect(visible.textBlocks).toEqual([]); expect(visible.textLayerLimited).toBe(true);
+      expect(visible.textBlocks).toEqual([]); expect(visible.textLayerLimited).toBe(false);
       const transferred=await page.evaluate(async()=>{
         const utils=globalThis.ScionosCaptureUtils,text=key=>key;
         const blocks=globalThis.ScionosContentDom.create({Utils:utils,text}).extractDomTextBlocks({x:0,y:0,width:globalThis.innerWidth,height:globalThis.innerHeight});
@@ -323,7 +323,7 @@ for (const dpr of [1, 1.25, 1.5, 2]) {
       await page.mouse.move(100, 100); await page.mouse.down(); await page.mouse.move(400, 300); await page.mouse.up(); await confirmSelection(page);
       expect(await readOpenedCapture(page)).toMatchObject({ width: Math.round(300 * dpr), height: Math.round(200 * dpr) });
       const selected = await page.evaluate(() => globalThis.__openedCapture);
-      expect(selected.textBlocks).toEqual([]); expect(selected.textLayerLimited).toBe(true);
+      expect(selected.textBlocks).toEqual([]); expect(selected.textLayerLimited).toBe(false);
       const selectedGeometry=await page.evaluate(()=>globalThis.ScionosContentDom.create({Utils:globalThis.ScionosCaptureUtils,text:key=>key}).extractDomTextBlocks({x:100,y:100,width:300,height:200}));
       expect(selectedGeometry.map(block=>block.text)).toEqual(['PUBLIC_DPR']);
       expect(selectedGeometry[0].x * dpr).toBeCloseTo(50 * dpr);
@@ -590,7 +590,7 @@ test('covered and transparent DOM secrets are absent from the generated PDF', as
   const capture = await page.evaluate(() => globalThis.__openedCapture);
   const extracted=await page.evaluate(()=>globalThis.ScionosContentDom.create({Utils:globalThis.ScionosCaptureUtils,text:key=>key}).extractDomTextBlocks({x:0,y:0,width:800,height:600}));
   expect(extracted.map(b => b.text)).toEqual(['PUBLIC_VISIBLE']);
-  expect(capture.textBlocks).toEqual([]); expect(capture.textLayerLimited).toBe(true);
+  expect(capture.textBlocks).toEqual([]); expect(capture.textLayerLimited).toBe(false);
   await seedEditor(page, { width: 800, height: 600, textBlocks: extracted, textLayerLimited: capture.textLayerLimited });
   const text = await printText(page);
   expect(text).not.toContain('PUBLIC_VISIBLE'); expect(text).not.toContain('SECRET_OCCLUDED'); expect(text).not.toContain('SECRET_TRANSPARENT');
@@ -778,7 +778,7 @@ test('descendant covers cannot leak text into a generated PDF', async () => {
   const capture = await page.evaluate(() => globalThis.__openedCapture);
   const extracted=await page.evaluate(()=>globalThis.ScionosContentDom.create({Utils:globalThis.ScionosCaptureUtils,text:key=>key}).extractDomTextBlocks({x:0,y:0,width:800,height:600}));
   expect(extracted.map(block => block.text)).toEqual(['PUBLIC_DESCENDANT']);
-  expect(capture.textBlocks).toEqual([]); expect(capture.textLayerLimited).toBe(true);
+  expect(capture.textBlocks).toEqual([]); expect(capture.textLayerLimited).toBe(false);
   await seedEditor(page, { width:800, height:600, textBlocks:extracted });
   const text = await printText(page);
   expect(text).not.toContain('PUBLIC_DESCENDANT'); expect(text).not.toContain('SECRET_CHILD');
@@ -968,7 +968,7 @@ for (const [method, height] of [['executeVisibleCapture', 600], ['executeFullPag
         const { textBlocks, textLayerLimited } = globalThis.__openedCapture;
         return { calls, textBlocks, textLayerLimited };
       }, method);
-      expect(result).toEqual({ calls: 0, textBlocks: [], textLayerLimited: true });
+      expect(result).toEqual({ calls: 0, textBlocks: [], textLayerLimited: false });
       expect(await readOpenedCapture(page)).toMatchObject({ height });
     } finally { await page.close(); }
   });

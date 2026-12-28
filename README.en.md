@@ -136,7 +136,7 @@ The interface and help are available in **French, English, German and Spanish**.
 
 Bundled component licenses: [PDFKit](vendor/THIRD-PARTY-NOTICES.txt) · [Noto Sans](vendor/NotoSans-LICENSE.txt) · [Tesseract.js / tessdata_fast](vendor/ocr/THIRD-PARTY-NOTICES.txt) · [WebAssembly](vendor/ocr/NATIVE-NOTICES.txt).
 
-Use **Node.js `^22.22.0 || >=24.8.0`** for development and testing. We recommend **Node.js 24.8 or later**.
+Use **Node.js `^22.24.0 || >=24.24.0`** for development and testing. We recommend **Node.js 24.24 or later**.
 
 ```bash
 npm ci

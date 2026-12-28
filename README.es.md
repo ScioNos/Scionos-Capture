@@ -136,7 +136,7 @@ La interfaz y la ayuda están disponibles en **francés, inglés, alemán y espa
 
 Licencias de los componentes incluidos: [PDFKit](vendor/THIRD-PARTY-NOTICES.txt) · [Noto Sans](vendor/NotoSans-LICENSE.txt) · [Tesseract.js / tessdata_fast](vendor/ocr/THIRD-PARTY-NOTICES.txt) · [WebAssembly](vendor/ocr/NATIVE-NOTICES.txt).
 
-Para el desarrollo y las pruebas, usa **Node.js `^22.22.0 || >=24.8.0`**. Recomendamos **Node.js 24.8 o posterior**.
+Para el desarrollo y las pruebas, usa **Node.js `^22.24.0 || >=24.24.0`**. Recomendamos **Node.js 24.24 o posterior**.
 
 ```bash
 npm ci

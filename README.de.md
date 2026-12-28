@@ -136,7 +136,7 @@ Oberfläche und Hilfe sind auf **Französisch, Englisch, Deutsch und Spanisch** 
 
 Lizenzen der mitgelieferten Komponenten: [PDFKit](vendor/THIRD-PARTY-NOTICES.txt) · [Noto Sans](vendor/NotoSans-LICENSE.txt) · [Tesseract.js / tessdata_fast](vendor/ocr/THIRD-PARTY-NOTICES.txt) · [WebAssembly](vendor/ocr/NATIVE-NOTICES.txt).
 
-Für Entwicklung und Tests benötigen Sie **Node.js `^22.22.0 || >=24.8.0`**. Wir empfehlen **Node.js 24.8 oder neuer**.
+Für Entwicklung und Tests benötigen Sie **Node.js `^22.24.0 || >=24.24.0`**. Wir empfehlen **Node.js 24.24 oder neuer**.
 
 ```bash
 npm ci

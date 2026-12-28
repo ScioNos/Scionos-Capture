@@ -16,3 +16,12 @@ test('rejects versions that Chrome cannot install', async () => {
     assert.throws(() => assertChromeVersion(version), /Invalid Chrome extension version/);
   }
 });
+
+test('a release tag must name the manifest version exactly', async () => {
+  const { assertReleaseTag } = await import('../scripts/version.mjs');
+  assert.equal(assertReleaseTag('v1.6.0', '1.6.0'), 'v1.6.0');
+  for (const tag of ['1.6.0', 'v1.6.1', 'v1.6', 'release-1.6.0', 'v01.6.0', '', undefined, null, 160]) {
+    assert.throws(() => assertReleaseTag(tag, '1.6.0'), /Release tag/, String(tag));
+  }
+  assert.throws(() => assertReleaseTag('v1.6.0', '1.6.0-beta'), /Invalid Chrome extension version/);
+});

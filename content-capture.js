@@ -115,7 +115,8 @@
         root.style.setProperty('scroll-behavior', 'auto');
         restoreMotion = suspendPageMotion();
         progress = createProgressIndicator();
-        surface = findScrollSurface();
+        // Full page always captures the document, even when an inner app container is the scrollable surface.
+        surface = getDocumentScrollSurface();
         originalPosition = surface.getPosition();
 
         for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -217,13 +218,13 @@
       finally { if (surface && original) surface.scrollTo(original.x, original.y); restoreMotion(); removeProgressIndicator(progress); }
     }
 
-    async function openPreparedCapture(prepared) {
-      checkpoint();
-      // captureVisibleTab cannot bind a DOM snapshot to the pixels returned by Chrome.
-      // All native modes transfer only the image and the session metadata.
-      await transfer.openEditor(prepared.blob, prepared.scale, [], true, checkpoint,
-        () => { checkpoint(); activeSession.committing = true; }, activeSession.source);
-    }
+  async function openPreparedCapture(prepared) {
+    checkpoint();
+    // captureVisibleTab cannot bind a DOM snapshot to the pixels returned by Chrome.
+    // All native modes transfer only the image and the session metadata.
+    await transfer.openEditor(prepared.blob, prepared.scale, [], false, checkpoint,
+      () => { checkpoint(); activeSession.committing = true; }, activeSession.source);
+  }
 
     function captureFullPageAttempt(surface, baseline, progress) {
       return captureRegionAttempt(surface, { x: 0, y: 0, width: baseline.fullWidth, height: baseline.fullHeight }, baseline, progress, { bounded: false });

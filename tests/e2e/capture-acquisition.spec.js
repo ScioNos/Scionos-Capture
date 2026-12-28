@@ -9,7 +9,7 @@ async function standaloneWords(page) {
 async function expectImageOnly(page) {
   expect(await readOpenedCapture(page)).toMatchObject({ width: 800, height: 600 });
   expect(await page.evaluate(() => ({ blocks: globalThis.__openedCapture.textBlocks, limited: globalThis.__openedCapture.textLayerLimited })))
-    .toEqual({ blocks: [], limited: true });
+    .toEqual({ blocks: [], limited: false });
   expect(await page.evaluate(async () => {
     const image = new globalThis.Image(); image.src = globalThis.__openedCapture.dataUrl; await image.decode();
     const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
@@ -52,7 +52,7 @@ test('post-acquisition DOM mutation removes searchable text from visible capture
   try {
     await changeAfterPixels(page, 'text'); await startVisible(page); await readOpenedCapture(page);
     const result = await page.evaluate(() => ({ blocks: globalThis.__openedCapture.textBlocks, limited: globalThis.__openedCapture.textLayerLimited }));
-    expect(result).toEqual({ blocks: [], limited: true });
+    expect(result).toEqual({ blocks: [], limited: false });
   } finally { await page.close(); }
 });
 
@@ -99,7 +99,7 @@ test('mutated tile keeps pixels but discards the whole uncertain text layer', as
   try {
     await changeAfterPixels(page, 'text'); await startFullPageCapture(page); await readOpenedCapture(page);
     expect(await page.evaluate(() => ({ blocks: globalThis.__openedCapture.textBlocks, limited: globalThis.__openedCapture.textLayerLimited })))
-      .toEqual({ blocks: [], limited: true });
+      .toEqual({ blocks: [], limited: false });
   } finally { await page.close(); }
 });
 
@@ -137,7 +137,7 @@ test('CSSOM changes during acquisition invalidate the text layer without DOM mut
     });
     await startVisible(page); await readOpenedCapture(page);
     expect(await page.evaluate(() => globalThis.__openedCapture.textBlocks)).toEqual([]);
-    expect(await page.evaluate(() => globalThis.__openedCapture.textLayerLimited)).toBe(true);
+    expect(await page.evaluate(() => globalThis.__openedCapture.textLayerLimited)).toBe(false);
   } finally { await page.close(); }
 });
 

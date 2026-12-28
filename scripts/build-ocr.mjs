@@ -4,12 +4,15 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 import path from 'node:path';
+import { OCR_HASHES } from './validate-package.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const lab = path.resolve(root, process.env.SCIONOS_OCR_INPUT || 'prototypes/ocr-local') + path.sep;
-const modules = lab + 'node_modules/';
+const dest = path.join(root, 'vendor/ocr/');
+const external = process.env.SCIONOS_OCR_INPUT;
+const inputs = path.resolve(root, external || 'scripts/ocr-src');
+const modules = path.join(inputs, 'node_modules/');
+const models = external ? path.join(inputs, 'models') : dest;
 const { build } = await import(pathToFileURL(modules + 'esbuild/lib/main.js'));
-const dest = root + 'vendor/ocr/';
 const check = process.argv.includes('--check');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const text = file => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
@@ -27,8 +30,9 @@ function localDispatcher(path) {
 }
 
 const result = await build({
-  absWorkingDir: root, entryPoints: ['scripts/ocr-src/worker.mjs'], nodePaths: [modules],
-  write: false, bundle: true, platform: 'browser', format: 'iife', target: 'chrome106',
+  absWorkingDir: root, entryPoints: ['scripts/ocr-src/worker.mjs'],
+  alias: { 'tesseract.js': path.join(modules, 'tesseract.js') },
+  write: false, bundle: true, platform: 'browser', format: 'iife', target: 'chrome145',
   banner: { js: '/*! Tesseract.js 7.0.0 dispatcher (Apache-2.0), modified by Scionos Capture: bundled/minified, local bytes only, no URL loader or generator polyfill, forward core initialization errors. */' },
   minify: true, legalComments: 'inline', define: { global: 'self' },
   plugins: [{ name: 'offline-only', setup(api) {
@@ -47,19 +51,20 @@ const notices = [
   'Unmodified SIMD LSTM loader and WebAssembly binary (Tesseract OCR).',
   'tessdata_fast 4.1.0 (https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0)',
   'Unmodified fra, eng, deu and spa traineddata - Apache-2.0.',
-  text(lab + 'models/LICENSE'),
+  text(external ? path.join(models, 'LICENSE') : path.join(inputs, 'tessdata-LICENSE.txt')),
   'bmp-js 0.1.0 (https://github.com/shaozilee/bmp-js) - MIT (bundled by setImage).',
   text(modules + 'bmp-js/LICENSE')
 ].join('\n\n');
 const core = modules + 'tesseract.js-core/tesseract-core-simd-lstm';
 const assets = { 'worker.js': Buffer.from(worker), 'core.js': fs.readFileSync(core + '.js'),
   'core.wasm': fs.readFileSync(core + '.wasm'), 'THIRD-PARTY-NOTICES.txt': Buffer.from(notices) };
-const pinned = JSON.parse(text(lab + 'models/SHA256.json'));
+const pinned = external ? JSON.parse(text(path.join(models, 'SHA256.json'))) : null;
 for (const lang of ['fra', 'eng', 'deu', 'spa']) {
   const file = `${lang}.traineddata`;
-  const bytes = fs.readFileSync(lab + 'models/' + file);
-  if (digest(bytes) !== pinned[lang]) throw Error(`Model digest mismatch: ${file}`);
-  assets[file] = bytes;
+  const bytes = fs.readFileSync(path.join(models, file));
+  const expected = OCR_HASHES[`vendor/ocr/${file}`];
+  if (digest(bytes) !== expected || (pinned && pinned[lang] !== expected)) throw Error(`Model digest mismatch: ${file}`);
+  if (external) assets[file] = bytes; // Shipped models are read-only inputs by default.
 }
 if (!check) fs.mkdirSync(dest, { recursive: true });
 for (const [file, bytes] of Object.entries(assets)) {
